@@ -1,0 +1,15 @@
+[package]
+name = "ui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dioxus = { workspace = true, features = ["router"] }
+dioxus-logger = { workspace = true }
+api = { path = "../api" }
+nostr-sdk = { workspace = true, features = ["nip04"] }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+web-time = { workspace = true }
+base64 = { workspace = true }

@@ -1,0 +1,24 @@
+[package]
+name = "mobile"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+dioxus = { workspace = true, features = ["router"] }
+ui = { workspace = true }
+api = { workspace = true }
+nostr-sdk = { workspace = true }
+async-trait = { workspace = true }
+base64 = { workspace = true }
+# Both `ring` and `aws-lc-rs` end up enabled through reqwest/nostr-sdk, so the
+# process default provider must be installed explicitly at startup.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.4"
+# Provides the JavaVM pointer initialized by tao before `main` runs.
+ndk-context = "0.1"
+
+[features]
+default = ["mobile"]
+mobile = ["dioxus/mobile"]

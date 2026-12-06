@@ -1,0 +1,10 @@
+@import "tailwindcss";
+
+/* Scan every crate that can contain Tailwind classes. Most markup now
+   lives in `ui`, so this is the important one. */
+@source "./packages/ui/src/**/*.{rs,html,css}";
+@source "./packages/web/src/**/*.{rs,html,css}";
+@source "./packages/desktop/src/**/*.{rs,html,css}";
+@source "./packages/mobile/src/**/*.{rs,html,css}";
+
+@custom-variant dark (&:where(.dark, .dark *));
