@@ -1,0 +1,126 @@
+/* Styles for HTML produced by comrak from quiz TOML markdown.
+   Tailwind classes in rsx cannot reach this markup (it is injected via
+   dangerously_set_inner_html), so element selectors are scoped under
+   .quiz-prose. Dark-mode variants key off the .dark class on <html>. */
+
+.quiz-prose {
+    line-height: 1.7;
+    overflow-wrap: break-word;
+}
+
+.quiz-prose h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 1.25rem 0 0.75rem;
+}
+
+.quiz-prose h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 1.1rem 0 0.6rem;
+}
+
+.quiz-prose h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 1rem 0 0.5rem;
+}
+
+.quiz-prose h4,
+.quiz-prose h5,
+.quiz-prose h6 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0.9rem 0 0.45rem;
+}
+
+.quiz-prose p {
+    margin: 0.6rem 0;
+}
+
+.quiz-prose ul,
+.quiz-prose ol {
+    margin: 0.6rem 0 0.6rem 1.4rem;
+}
+
+.quiz-prose ul {
+    list-style: disc;
+}
+
+.quiz-prose ol {
+    list-style: decimal;
+}
+
+.quiz-prose li {
+    margin: 0.25rem 0;
+}
+
+.quiz-prose a {
+    color: #9333ea;
+    text-decoration: underline;
+}
+
+.dark .quiz-prose a {
+    color: #c084fc;
+}
+
+.quiz-prose code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85em;
+    background: rgba(147, 51, 234, 0.1);
+    padding: 0.1em 0.35em;
+    border-radius: 0.3rem;
+}
+
+.quiz-prose pre {
+    background: #2b303b;
+    color: #d8dee9;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    overflow-x: auto;
+    margin: 0.8rem 0;
+}
+
+.quiz-prose pre code {
+    background: none;
+    padding: 0;
+    color: inherit;
+}
+
+.quiz-prose blockquote {
+    border-left: 3px solid #9333ea;
+    padding-left: 1rem;
+    margin: 0.8rem 0;
+    opacity: 0.85;
+}
+
+.quiz-prose table {
+    border-collapse: collapse;
+    margin: 0.8rem 0;
+    width: 100%;
+}
+
+.quiz-prose th,
+.quiz-prose td {
+    border: 1px solid rgba(128, 128, 128, 0.35);
+    padding: 0.4rem 0.7rem;
+    text-align: left;
+}
+
+.quiz-prose img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+}
+
+.quiz-prose hr {
+    border: none;
+    border-top: 1px solid rgba(128, 128, 128, 0.35);
+    margin: 1.2rem 0;
+}
+
+.quiz-prose strong {
+    font-weight: 700;
+}

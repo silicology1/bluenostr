@@ -1,0 +1,604 @@
+//! Quiz articles: TOML document model, validation, Markdown rendering, and
+//! Nostr publishing/fetching.
+//!
+//! A quiz article is authored as a single TOML file:
+//! - `[article]` metadata (title, slug, author, subject, level, language, version)
+//! - `[[sections]]` Markdown notes
+//! - `[[quizzes]]` / `[[quizzes.questions]]` single-choice questions
+//!
+//! On upload the app publishes two events with the author's keys:
+//! - **kind 30011** (parameterized replaceable) whose content is the raw TOML
+//!   text, addressed by the `d` tag (= slug);
+//! - **kind 2318** (NIP-23 long-form article) for compatibility with other
+//!   clients, referencing the TOML event via an `a` tag
+//!   (`30011:<author_pubkey_hex>:<slug>`).
+//!
+//! Viewers (no login required) fetch the kind-30011 event, re-validate it
+//! (relays are untrusted), sanitize the rendered HTML, and play the quizzes
+//! interactively.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::OnceLock;
+use std::time::Duration;
+
+use nostr_sdk::prelude::*;
+use rand::seq::SliceRandom;
+use serde::Deserialize;
+
+use crate::Session;
+
+/// Kind of the parameterized-replaceable event holding the raw TOML.
+pub const QUIZ_TOML_KIND: Kind = Kind::Custom(30011);
+
+/// NIP-23 long-form article kind, published for compatibility.
+pub const ARTICLE_KIND: Kind = Kind::Custom(2318);
+
+/// Hard cap on TOML size, enforced on upload and on download from relays.
+pub const MAX_TOML_BYTES: usize = 256 * 1024;
+
+/// The only `[article].version` this build understands.
+pub const SUPPORTED_VERSION: u32 = 1;
+
+/// The default relays, shared with `Session::new`.
+const DEFAULT_RELAYS: [&str; 3] = [
+    "wss://relay.damus.io",
+    "wss://nos.lol",
+    "wss://relay.primal.net",
+];
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct QuizArticle {
+    pub article: ArticleMeta,
+    #[serde(default)]
+    pub sections: Vec<Section>,
+    #[serde(default)]
+    pub quizzes: Vec<Quiz>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ArticleMeta {
+    pub title: String,
+    pub slug: String,
+    pub author: String,
+    pub subject: String,
+    pub level: String,
+    pub language: String,
+    pub version: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Section {
+    pub title: String,
+    pub markdown: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Quiz {
+    pub id: String,
+    pub title: String,
+    #[serde(rename = "type")]
+    pub quiz_type: String,
+    #[serde(default)]
+    pub questions: Vec<Question>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Question {
+    pub id: String,
+    pub question: String,
+    pub options: Vec<String>,
+    /// Index into `options` of the correct answer (0-based, pre-shuffle).
+    pub answer: usize,
+    #[serde(default)]
+    pub introduction: Option<String>,
+    #[serde(default)]
+    pub explanation: Option<String>,
+}
+
+impl QuizArticle {
+    /// Total number of questions across all quizzes.
+    pub fn question_count(&self) -> usize {
+        self.quizzes.iter().map(|q| q.questions.len()).sum()
+    }
+}
+
+/// Parses and strictly validates a quiz TOML document.
+///
+/// On failure returns a `String` with one human-readable error per line —
+/// suitable for showing inline in the upload UI.
+pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
+    if text.len() > MAX_TOML_BYTES {
+        return Err(format!(
+            "TOML is {} bytes; the limit is {} bytes (256 KB).",
+            text.len(),
+            MAX_TOML_BYTES
+        ));
+    }
+
+    let article: QuizArticle = toml::from_str(text).map_err(|e| format!("Invalid TOML: {e}"))?;
+
+    let mut errors: Vec<String> = Vec::new();
+    let meta = &article.article;
+
+    for (field, value) in [
+        ("article.title", &meta.title),
+        ("article.slug", &meta.slug),
+        ("article.author", &meta.author),
+        ("article.subject", &meta.subject),
+        ("article.level", &meta.level),
+        ("article.language", &meta.language),
+    ] {
+        if value.trim().is_empty() {
+            errors.push(format!("{field} is required and must not be empty."));
+        }
+    }
+    if meta.version != SUPPORTED_VERSION {
+        errors.push(format!(
+            "article.version must be {SUPPORTED_VERSION}, got {}.",
+            meta.version
+        ));
+    }
+    if !meta.slug.is_empty() && !is_valid_slug(&meta.slug) {
+        errors.push(format!(
+            "article.slug '{}' is invalid: use lowercase letters, digits, and hyphens, starting with a letter or digit.",
+            meta.slug
+        ));
+    }
+
+    if article.sections.is_empty() && article.quizzes.is_empty() {
+        errors.push("The article needs at least one [[sections]] or [[quizzes]] entry.".into());
+    }
+    for (i, section) in article.sections.iter().enumerate() {
+        if section.title.trim().is_empty() {
+            errors.push(format!("sections[{i}].title must not be empty."));
+        }
+        if section.markdown.trim().is_empty() {
+            errors.push(format!("sections[{i}].markdown must not be empty."));
+        }
+    }
+
+    let mut quiz_ids: HashSet<&str> = HashSet::new();
+    for quiz in &article.quizzes {
+        let label = format!("quiz '{}'", quiz.id);
+        if quiz.id.trim().is_empty() {
+            errors.push("A quiz has an empty id.".into());
+        } else if !quiz_ids.insert(quiz.id.as_str()) {
+            errors.push(format!("Duplicate quiz id '{}'.", quiz.id));
+        }
+        if quiz.quiz_type != "single_choice" {
+            errors.push(format!(
+                "{label}: unsupported type '{}' (only \"single_choice\" is supported).",
+                quiz.quiz_type
+            ));
+        }
+        if quiz.questions.is_empty() {
+            errors.push(format!("{label} has no questions."));
+        }
+        let mut question_ids: HashSet<&str> = HashSet::new();
+        for question in &quiz.questions {
+            let qlabel = format!("{label}, question '{}'", question.id);
+            if question.id.trim().is_empty() {
+                errors.push(format!("{label} has a question with an empty id."));
+            } else if !question_ids.insert(question.id.as_str()) {
+                errors.push(format!("{label}: duplicate question id '{}'.", question.id));
+            }
+            if question.question.trim().is_empty() {
+                errors.push(format!("{qlabel}: question text must not be empty."));
+            }
+            if question.options.len() < 2 {
+                errors.push(format!(
+                    "{qlabel}: needs at least 2 options, got {}.",
+                    question.options.len()
+                ));
+            }
+            if question.answer >= question.options.len() {
+                errors.push(format!(
+                    "{qlabel}: answer index {} is out of range for {} options.",
+                    question.answer,
+                    question.options.len()
+                ));
+            }
+        }
+    }
+
+    if errors.is_empty() {
+        Ok(article)
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+fn is_valid_slug(slug: &str) -> bool {
+    let mut chars = slug.chars();
+    match chars.next() {
+        Some(c) if c.is_ascii_lowercase() || c.is_ascii_digit() => {}
+        _ => return false,
+    }
+    slug.chars()
+        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// The single, shared Markdown → HTML path for the whole feature.
+///
+/// Defense in depth: comrak runs with `unsafe_ = false` (raw HTML in the
+/// source is escaped), and the result is then passed through `ammonia`
+/// (strips scripts/handlers/`javascript:` URLs, keeps sanitized inline
+/// styles from syntect) before anything reaches `dangerously_set_inner_html`.
+pub fn render_markdown(markdown: &str) -> String {
+    static ADAPTER: OnceLock<comrak::plugins::syntect::SyntectAdapter> = OnceLock::new();
+    let adapter = ADAPTER
+        .get_or_init(|| comrak::plugins::syntect::SyntectAdapter::new(Some("base16-ocean.dark")));
+
+    let mut options = comrak::Options::default();
+    options.extension.strikethrough = true;
+    options.extension.autolink = true;
+    options.extension.table = true;
+    options.extension.footnotes = true;
+    options.render.r#unsafe = false;
+
+    let mut plugins = comrak::options::Plugins::default();
+    plugins.render.codefence_syntax_highlighter = Some(adapter);
+
+    let html = comrak::markdown_to_html_with_plugins(markdown, &options, &plugins);
+    ammonia::clean(&html)
+}
+
+/// Returns the question's options in random display order, each paired with
+/// whether it is the correct answer. Exactly one entry is correct.
+pub fn shuffled_options(question: &Question) -> Vec<(String, bool)> {
+    let mut options: Vec<(String, bool)> = question
+        .options
+        .iter()
+        .enumerate()
+        .map(|(i, text)| (text.clone(), i == question.answer))
+        .collect();
+    options.shuffle(&mut rand::thread_rng());
+    options
+}
+
+/// The NIP-19 coordinate (`30011:<pubkey_hex>:<slug>`) referencing a TOML event.
+pub fn toml_coordinate(pubkey_hex: &str, slug: &str) -> String {
+    format!("{}:{pubkey_hex}:{slug}", QUIZ_TOML_KIND.as_u16())
+}
+
+/// Publishes the raw TOML as a kind-30011 event. Returns the event id.
+pub async fn publish_quiz_toml(
+    session: &Session,
+    raw_toml: &str,
+    article: &QuizArticle,
+) -> Result<EventId, String> {
+    let mut builder = EventBuilder::new(QUIZ_TOML_KIND, raw_toml);
+    for tag in [
+        Tag::parse(["d", &article.article.slug]),
+        Tag::parse(["title", &article.article.title]),
+        Tag::parse(["t", &article.article.subject]),
+        Tag::parse(["t", &article.article.level]),
+    ] {
+        let tag = tag.map_err(|e| format!("Couldn't build tag: {e}"))?;
+        builder = builder.tag(tag);
+    }
+    let event = builder
+        .sign_with_keys(&session.keys)
+        .map_err(|e| format!("Couldn't sign TOML event: {e}"))?;
+    let event_id = event.id;
+    session
+        .client
+        .send_event(&event)
+        .await
+        .map_err(|e| format!("Couldn't publish TOML event: {e}"))?;
+    Ok(event_id)
+}
+
+/// Publishes the NIP-23 (kind 2318) compatibility article referencing the
+/// TOML event at `toml_ref` (see [`toml_coordinate`]). Returns the event id.
+pub async fn publish_nip23_article(
+    session: &Session,
+    article: &QuizArticle,
+    toml_ref: &str,
+) -> Result<EventId, String> {
+    let mut content_parts: Vec<String> = Vec::new();
+    for section in &article.sections {
+        content_parts.push(format!(
+            "# {}\n\n{}",
+            section.title,
+            section.markdown.trim()
+        ));
+    }
+    content_parts.push(format!(
+        "---\n\n*Interactive version: this article has quiz questions. Open the source TOML event `{toml_ref}` in BlueNostr to play them.*"
+    ));
+    let content = content_parts.join("\n\n");
+
+    let summary: String = article
+        .sections
+        .first()
+        .map(|s| {
+            s.markdown
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ")
+                .chars()
+                .take(160)
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let published_at = Timestamp::now().as_secs().to_string();
+    let mut builder = EventBuilder::new(ARTICLE_KIND, content);
+    for tag in [
+        Tag::parse(["d", &article.article.slug]),
+        Tag::parse(["title", &article.article.title]),
+        Tag::parse(["published_at", &published_at]),
+        Tag::parse(["summary", &summary]),
+        Tag::parse(["t", &article.article.subject]),
+        Tag::parse(["t", &article.article.level]),
+        Tag::parse(["a", toml_ref]),
+    ] {
+        let tag = tag.map_err(|e| format!("Couldn't build tag: {e}"))?;
+        builder = builder.tag(tag);
+    }
+    let event = builder
+        .sign_with_keys(&session.keys)
+        .map_err(|e| format!("Couldn't sign article: {e}"))?;
+    let event_id = event.id;
+    session
+        .client
+        .send_event(&event)
+        .await
+        .map_err(|e| format!("Couldn't publish article: {e}"))?;
+    Ok(event_id)
+}
+
+/// Creates a throwaway client for anonymous (logged-out) fetching.
+pub async fn anonymous_client() -> Result<Client, String> {
+    let client = Client::new(Keys::generate());
+    for relay in DEFAULT_RELAYS {
+        let _ = client.add_relay(relay).await;
+    }
+    client.connect().await;
+    Ok(client)
+}
+
+/// Downloads and validates the kind-30011 TOML event for `author` + `slug`.
+pub async fn fetch_quiz_toml(
+    client: &Client,
+    author: PublicKey,
+    slug: &str,
+) -> Result<QuizArticle, String> {
+    let filter = Filter::new()
+        .kind(QUIZ_TOML_KIND)
+        .author(author)
+        .custom_tag(SingleLetterTag::lowercase(Alphabet::D), slug.to_string())
+        .limit(10);
+
+    let events = client
+        .fetch_events(filter, Duration::from_secs(10))
+        .await
+        .map_err(|e| format!("Couldn't fetch quiz from relays: {e}"))?;
+
+    let newest = events
+        .into_iter()
+        .max_by_key(|e| e.created_at.as_secs())
+        .ok_or_else(|| format!("No quiz TOML found for slug '{slug}'."))?;
+
+    parse_quiz_toml(&newest.content)
+}
+
+/// Lightweight per-article metadata for library listings
+/// (e.g. the `/quizzes` page showing an author's published quizzes).
+#[derive(Clone, Debug, PartialEq)]
+pub struct QuizSummary {
+    pub slug: String,
+    pub title: String,
+    pub subject: String,
+    pub level: String,
+    pub author: String,
+    pub created_at: u64,
+}
+
+/// The `d` tag (slug) of an event, if present.
+fn tag_slug(event: &Event) -> Option<String> {
+    event.tags.iter().find_map(|tag| {
+        let values = tag.clone().to_vec();
+        match values.first().map(String::as_str) {
+            Some("d") => values.get(1).cloned(),
+            _ => None,
+        }
+    })
+}
+
+/// Keeps only the newest event per slug — kind 30011 is parameterized
+/// replaceable, but multiple relays may return overlapping copies.
+fn dedupe_latest_by_slug(events: Vec<Event>) -> Vec<Event> {
+    let mut by_slug: HashMap<String, Event> = HashMap::new();
+    for event in events {
+        let Some(slug) = tag_slug(&event) else {
+            continue;
+        };
+        match by_slug.get(&slug) {
+            Some(current) if current.created_at.as_secs() >= event.created_at.as_secs() => {}
+            _ => {
+                by_slug.insert(slug, event);
+            }
+        }
+    }
+    by_slug.into_values().collect()
+}
+
+/// Lists an author's published quiz articles (newest first), parsing each
+/// TOML for display metadata. Events whose TOML fails validation are
+/// skipped (they would fail to open in the viewer anyway).
+pub async fn fetch_quizzes_by_author(
+    client: &Client,
+    author: PublicKey,
+) -> Result<Vec<QuizSummary>, String> {
+    let filter = Filter::new().kind(QUIZ_TOML_KIND).author(author).limit(100);
+    let events = client
+        .fetch_events(filter, Duration::from_secs(10))
+        .await
+        .map_err(|e| format!("Couldn't fetch your quizzes from relays: {e}"))?;
+
+    let mut summaries: Vec<QuizSummary> = Vec::new();
+    for event in dedupe_latest_by_slug(events.into_iter().collect()) {
+        let created_at = event.created_at.as_secs();
+        if let Ok(article) = parse_quiz_toml(&event.content) {
+            summaries.push(QuizSummary {
+                slug: article.article.slug,
+                title: article.article.title,
+                subject: article.article.subject,
+                level: article.article.level,
+                author: article.article.author,
+                created_at,
+            });
+        }
+    }
+    summaries.sort_by_key(|s| std::cmp::Reverse(s.created_at));
+    Ok(summaries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SAMPLE: &str = r#"
+[article]
+title = "Understanding Newton's Laws"
+slug = "newtons-laws"
+author = "Amiya"
+subject = "Physics"
+level = "Class 9"
+language = "en"
+version = 1
+
+[[sections]]
+title = "Introduction"
+markdown = """
+# Newton's Laws of Motion
+
+Newton's laws explain how objects move.
+"""
+
+[[sections]]
+title = "First Law"
+markdown = """
+## Law of Inertia
+
+An object remains at rest or in uniform motion unless acted upon by an external force.
+"""
+
+[[quizzes]]
+id = "quiz-1"
+title = "Understanding Inertia"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q1"
+question = "What happens when no external force acts on an object?"
+options = [
+    "It always stops",
+    "It maintains its state of motion",
+    "It accelerates",
+    "It changes direction"
+]
+answer = 1
+introduction = """Short markdown introduction at top of quiz"""
+explanation = """This is Newton's first law of motion written in markdown"""
+"#;
+
+    #[test]
+    fn parses_valid_sample() {
+        let article = parse_quiz_toml(SAMPLE).expect("sample should parse");
+        assert_eq!(article.article.slug, "newtons-laws");
+        assert_eq!(article.sections.len(), 2);
+        assert_eq!(article.quizzes.len(), 1);
+        assert_eq!(article.question_count(), 1);
+        let q = &article.quizzes[0].questions[0];
+        assert_eq!(q.options[q.answer], "It maintains its state of motion");
+    }
+
+    #[test]
+    fn rejects_answer_out_of_range() {
+        let bad = SAMPLE.replace("answer = 1", "answer = 9");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("out of range"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_duplicate_question_ids() {
+        let bad = format!(
+            "{SAMPLE}\n[[quizzes.questions]]\nid = \"q1\"\nquestion = \"Again?\"\noptions = [\"a\", \"b\"]\nanswer = 0\n"
+        );
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("duplicate question id"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_wrong_version_and_bad_slug() {
+        let bad = SAMPLE
+            .replace("version = 1", "version = 2")
+            .replace("newtons-laws", "Newton's Laws!");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("version"), "got: {err}");
+        assert!(err.contains("slug"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_unsupported_quiz_type() {
+        let bad = SAMPLE.replace("single_choice", "multiple_choice");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("unsupported type"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_oversize() {
+        let big = "x".repeat(MAX_TOML_BYTES + 1);
+        let err = parse_quiz_toml(&big).expect_err("must reject");
+        assert!(err.contains("256 KB"), "got: {err}");
+    }
+
+    #[test]
+    fn markdown_is_sanitized() {
+        let html =
+            render_markdown("# Title\n\n<script>alert(1)</script>\n\n[x](javascript:alert(1))");
+        assert!(!html.contains("<script>"), "script leaked: {html}");
+        assert!(html.contains("<h1>"), "heading missing: {html}");
+        assert!(!html.contains("javascript:"), "js url leaked: {html}");
+    }
+
+    #[test]
+    fn shuffle_keeps_exactly_one_correct() {
+        let article = parse_quiz_toml(SAMPLE).unwrap();
+        let q = &article.quizzes[0].questions[0];
+        for _ in 0..50 {
+            let shuffled = shuffled_options(q);
+            assert_eq!(shuffled.len(), q.options.len());
+            assert_eq!(shuffled.iter().filter(|(_, correct)| *correct).count(), 1);
+            let correct_text = &shuffled.iter().find(|(_, c)| *c).unwrap().0;
+            assert_eq!(correct_text, &q.options[q.answer]);
+        }
+    }
+
+    fn toml_event(slug: &str, created_at: u64) -> Event {
+        EventBuilder::new(QUIZ_TOML_KIND, "content")
+            .tag(Tag::parse(["d", slug]).unwrap())
+            .custom_created_at(Timestamp::from_secs(created_at))
+            .sign_with_keys(&Keys::generate())
+            .unwrap()
+    }
+
+    #[test]
+    fn dedupe_keeps_newest_per_slug() {
+        let events = vec![
+            toml_event("alpha", 100),
+            toml_event("alpha", 200),
+            toml_event("beta", 150),
+            toml_event("alpha", 50),
+        ];
+        let mut deduped = dedupe_latest_by_slug(events);
+        deduped.sort_by_key(|e| e.created_at.as_secs());
+        assert_eq!(deduped.len(), 2);
+        assert_eq!(deduped[0].created_at.as_secs(), 150); // beta
+        assert_eq!(deduped[1].created_at.as_secs(), 200); // alpha, newest kept
+        assert_eq!(tag_slug(&deduped[1]).as_deref(), Some("alpha"));
+    }
+}

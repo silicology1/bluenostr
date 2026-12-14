@@ -7,7 +7,8 @@ use api::{provide_crypto, provide_session};
 use ui::{
     CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage,
     Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Nav,
-    Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, Styles, Thread, Unlock,
+    Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizUpload,
+    QuizViewer, Styles, Thread, Unlock,
 };
 
 mod login;
@@ -57,6 +58,12 @@ enum Route {
         PublicBskyFeed { handle: String, rkey: String },
         #[route("/public-bsky-feeds")]
         PublicBskyFeedList {},
+        #[route("/quiz/upload")]
+        QuizUpload {},
+        #[route("/quizzes")]
+        QuizHome {},
+        #[route("/quiz/:npub/:slug")]
+        QuizViewer { npub: String, slug: String },
 }
 
 fn main() {

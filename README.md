@@ -1,5 +1,15 @@
 # Testing Website
 
+## Quiz articles
+
+Upload a TOML file (Markdown notes + quizzes) from **Upload quiz** in the
+nav (`/quizzes` also has an open-by-link form and lists your published
+quizzes): it is validated and published to Nostr as a kind-30011
+TOML event plus a NIP-23 article. Anyone can then read and play it at
+`/quiz/<npub>/<slug>` — no account needed to play, login only to publish.
+See [docs/quiz.md](docs/quiz.md) for the TOML format, validation rules,
+Nostr events, and security notes.
+
 
 
 ### Serving Your App

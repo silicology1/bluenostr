@@ -1,0 +1,88 @@
+#![allow(non_snake_case)]
+
+use dioxus::prelude::*;
+use nostr_sdk::prelude::*;
+
+use api::hooks::use_session;
+use api::quiz::{anonymous_client, fetch_quiz_toml};
+use api::Session;
+
+use crate::components::ArticleBody;
+
+/// Anonymous quiz viewer: `/quiz/:npub/:slug`.
+///
+/// Works fully logged-out — when there's no session, an ephemeral-keys
+/// client fetches the kind-30011 TOML event from the default relays.
+/// The fetched TOML is re-validated and sanitized before rendering
+/// (see `api::quiz`). When logged in, the session client is reused.
+#[component]
+pub fn QuizViewer(npub: String, slug: String) -> Element {
+    let session_data = use_session();
+    let mut refresh = use_signal(|| 0usize);
+
+    let npub_for_fetch = npub.clone();
+    let slug_for_fetch = slug.clone();
+    let article = use_resource(move || {
+        let _ = refresh();
+        let npub = npub_for_fetch.clone();
+        let slug = slug_for_fetch.clone();
+        async move {
+            let author = match PublicKey::from_bech32(&npub) {
+                Ok(pk) => pk,
+                Err(_) => return Err(format!("'{npub}' is not a valid npub.")),
+            };
+            let client = match session_data() {
+                Some(data) => match Session::new(&data.nsec).await {
+                    Ok(s) => s.client,
+                    Err(e) => return Err(format!("Couldn't connect to relays: {e}")),
+                },
+                None => match anonymous_client().await {
+                    Ok(c) => c,
+                    Err(e) => return Err(e),
+                },
+            };
+            fetch_quiz_toml(&client, author, &slug).await
+        }
+    });
+
+    // Refetch when the route params change (same component instance is
+    // reused across param changes in Dioxus); guard the initial mount so
+    // we don't fetch twice.
+    let mut last_key = use_signal(|| format!("{npub}/{slug}"));
+    {
+        let npub = npub.clone();
+        let slug = slug.clone();
+        use_effect(use_reactive((&npub, &slug), move |(n, s)| {
+            let key = format!("{n}/{s}");
+            if last_key() != key {
+                last_key.set(key);
+                refresh.set(refresh() + 1);
+            }
+        }));
+    }
+
+    rsx! {
+        div { class: "max-w-2xl mx-auto px-4 py-8",
+            match article() {
+                None => rsx! {
+                    p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8", "Loading quiz…" }
+                },
+                Some(Err(e)) => rsx! {
+                    div { class: "text-center py-8",
+                        div { class: "mb-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3",
+                            "{e}"
+                        }
+                        button {
+                            class: "text-sm text-purple-600 dark:text-purple-400 hover:underline",
+                            onclick: move |_| refresh.set(refresh() + 1),
+                            "Retry"
+                        }
+                    }
+                },
+                Some(Ok(article)) => rsx! {
+                    ArticleBody { key: "{npub}/{slug}", article }
+                },
+            }
+        }
+    }
+}

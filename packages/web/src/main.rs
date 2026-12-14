@@ -12,8 +12,8 @@ use ui::constants::{APP_DESCRIPTION, APP_TITLE};
 use ui::{
     CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage,
     Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Nav,
-    PageMeta, Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, Thread,
-    Unlock,
+    PageMeta, Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome,
+    QuizUpload, QuizViewer, Thread, Unlock,
 };
 
 use dioxus::prelude::*;
@@ -107,6 +107,12 @@ enum Route {
         PublicBskyFeed { handle: String, rkey: String },
         #[route("/public-bsky-feeds")]
         PublicBskyFeedList {},
+        #[route("/quiz/upload")]
+        QuizUpload {},
+        #[route("/quizzes")]
+        QuizHome {},
+        #[route("/quiz/:npub/:slug")]
+        QuizViewer { npub: String, slug: String },
 }
 
 #[component]

@@ -10,6 +10,7 @@
 
 pub mod crypto;
 pub mod hooks;
+pub mod quiz;
 pub mod storage;
 
 pub use crypto::{provide_crypto, use_crypto, Crypto, EncryptedBlob};

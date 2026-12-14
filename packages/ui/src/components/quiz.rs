@@ -1,0 +1,203 @@
+#![allow(non_snake_case)]
+
+use dioxus::prelude::*;
+
+use api::quiz::{render_markdown, shuffled_options, Question, Quiz, QuizArticle};
+
+const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
+
+/// Renders Markdown source as sanitized HTML.
+///
+/// All HTML goes through `api::quiz::render_markdown` (comrak with
+/// `unsafe_: false`, then ammonia) before injection — never render raw
+/// strings here, the source may come from untrusted relays.
+#[component]
+pub fn Markdown(source: String) -> Element {
+    let html = render_markdown(&source);
+    rsx! {
+        document::Link { rel: "stylesheet", href: QUIZ_CSS }
+        div { class: "quiz-prose", dangerous_inner_html: "{html}" }
+    }
+}
+
+/// One quiz question: shuffled options, lock-on-submit, instant feedback.
+#[component]
+fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usize>) -> Element {
+    let introduction = question
+        .introduction
+        .clone()
+        .filter(|s| !s.trim().is_empty());
+    let explanation = question
+        .explanation
+        .clone()
+        .filter(|s| !s.trim().is_empty());
+    let question_text = question.question.clone();
+    let options = use_signal(move || shuffled_options(&question));
+    let mut selected = use_signal(|| None::<usize>);
+    let mut submitted = use_signal(|| false);
+    let is_submitted = submitted();
+
+    let submit = move |_| {
+        if submitted() {
+            return;
+        }
+        let Some(choice) = selected() else {
+            return;
+        };
+        submitted.set(true);
+        answered.set(answered() + 1);
+        if options()[choice].1 {
+            correct.set(correct() + 1);
+        }
+    };
+
+    let was_correct = is_submitted
+        && selected()
+            .map(|choice| options()[choice].1)
+            .unwrap_or(false);
+
+    rsx! {
+        div { class: "border-t border-gray-100 dark:border-gray-800 pt-4 mt-4 first:border-t-0 first:pt-0 first:mt-0",
+            if let Some(intro) = introduction {
+                Markdown { source: intro }
+            }
+            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3", "{question_text}" }
+
+            div { class: "space-y-2",
+                for (i, (text, is_correct)) in options().iter().enumerate() {
+                    {
+                        let chosen = selected() == Some(i);
+                        let cls = if is_submitted && *is_correct {
+                            "w-full text-left text-sm px-3 py-2 rounded-lg border bg-green-50 dark:bg-green-950 border-green-400 dark:border-green-700 text-green-800 dark:text-green-300 font-medium"
+                        } else if is_submitted && chosen && !*is_correct {
+                            "w-full text-left text-sm px-3 py-2 rounded-lg border bg-red-50 dark:bg-red-950 border-red-400 dark:border-red-700 text-red-800 dark:text-red-300 font-medium"
+                        } else if chosen {
+                            "w-full text-left text-sm px-3 py-2 rounded-lg border bg-purple-50 dark:bg-purple-950 border-purple-500 text-gray-900 dark:text-gray-100 font-medium"
+                        } else {
+                            "w-full text-left text-sm px-3 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-gray-100 hover:border-purple-300 dark:hover:border-purple-800"
+                        };
+                        let letter = (b'A' + i as u8) as char;
+                        let idx = i;
+                        rsx! {
+                            button {
+                                class: cls,
+                                disabled: is_submitted,
+                                onclick: move |_| {
+                                    if !submitted() {
+                                        selected.set(Some(idx));
+                                    }
+                                },
+                                span { class: "font-semibold mr-2", "{letter}." }
+                                "{text}"
+                            }
+                        }
+                    }
+                }
+            }
+
+            if !is_submitted {
+                div { class: "mt-3",
+                    button {
+                        class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+                        disabled: selected().is_none(),
+                        onclick: submit,
+                        "Submit answer"
+                    }
+                }
+            } else {
+                div { class: if was_correct {
+                        "mt-3 text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-900 rounded-lg p-3"
+                    } else {
+                        "mt-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3"
+                    },
+                    if was_correct { "✓ Correct!" } else { "✗ Not quite — the correct answer is highlighted above." }
+                }
+                if let Some(expl) = explanation {
+                    div { class: "mt-3 text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3",
+                        Markdown { source: expl }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One quiz: title + its questions, feeding shared score signals.
+#[component]
+pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) -> Element {
+    rsx! {
+        div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
+            h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2", "{quiz.title}" }
+            for question in quiz.questions.clone() {
+                QuizQuestion {
+                    key: "{question.id}",
+                    question: question.clone(),
+                    correct,
+                    answered,
+                }
+            }
+        }
+    }
+}
+
+/// Full article body: header metadata, Markdown sections, quizzes, and a
+/// score summary once every question is answered.
+///
+/// Remount (via `key` from the parent) to reset quiz state — e.g. when
+/// navigating to a different article or editing the upload preview.
+#[component]
+pub fn ArticleBody(article: QuizArticle) -> Element {
+    let correct = use_signal(|| 0usize);
+    let answered = use_signal(|| 0usize);
+    let total = article.question_count();
+    let meta = article.article.clone();
+
+    rsx! {
+        div {
+            div { class: "mb-8",
+                h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2", "{meta.title}" }
+                div { class: "flex gap-1.5 flex-wrap text-xs",
+                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{meta.subject}" }
+                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{meta.level}" }
+                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full", "{meta.language}" }
+                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full", "by {meta.author}" }
+                }
+            }
+
+            for section in article.sections.clone() {
+                div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
+                    h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2", "{section.title}" }
+                    Markdown { source: section.markdown }
+                }
+            }
+
+            for quiz in article.quizzes.clone() {
+                QuizBlock { key: "{quiz.id}", quiz, correct, answered }
+            }
+
+            if total > 0 {
+                if answered() >= total {
+                    {
+                        let pct = if total == 0 { 0 } else { correct() * 100 / total };
+                        rsx! {
+                            div { class: "bg-purple-50 dark:bg-purple-950 border border-purple-200 dark:border-purple-900 rounded-2xl p-5 mb-8 text-center",
+                                p { class: "text-lg font-semibold text-purple-900 dark:text-purple-100",
+                                    "You scored {correct()} out of {total} ({pct}%)"
+                                }
+                                p { class: "text-sm text-purple-700 dark:text-purple-300 mt-1",
+                                    if pct == 100 { "Perfect score — excellent work!" }
+                                    else if pct >= 50 { "Good effort — review the explanations above for the ones you missed." }
+                                    else { "Keep studying the sections above and try again." }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    p { class: "text-sm text-gray-500 dark:text-gray-400 mb-8",
+                        "Progress: {answered()} of {total} answered · {correct()} correct"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,218 @@
+# Quiz articles: TOML notes + quizzes on Nostr
+
+BlueNostr supports interactive study articles authored as a single TOML
+file: Markdown note sections plus single-choice quizzes. Uploading one
+publishes it to Nostr in two events; anyone — **no account needed** — can
+then open, read, and play it. Logging in is only required to publish.
+
+## How it works
+
+```
+author TOML ──parse + validate──┬─► kind 30011 event (raw TOML, d = slug)
+                                └─► kind 2318 NIP-23 article (rendered notes,
+                                    a-tag → the TOML event)
+reader: /quiz/:npub/:slug ──fetch kind 30011──► re-validate ──► sanitize ──► render + play
+```
+
+1. **Author** opens **Upload quiz** (nav → `/quiz/upload`), picks a `.toml`
+   file or pastes TOML, sees a live preview with inline validation errors,
+   and publishes. Publishing while logged out redirects to Login/Unlock and
+   returns afterwards.
+2. **Two events** are signed with the author's keys and sent to the default
+   relays (`relay.damus.io`, `nos.lol`, `relay.primal.net`):
+   - **kind 30011** (parameterized replaceable) — content is the raw TOML,
+     `d` tag = slug. Re-uploading the same slug replaces it.
+   - **kind 2318** (NIP-23 long-form article) — the sections as Markdown for
+     compatibility with other Nostr clients, plus an `a` tag referencing
+     the TOML event (`30011:<author_pubkey_hex>:<slug>`).
+3. **Readers** open `/quiz/<npub>/<slug>`. With no session, an ephemeral-keys
+   client fetches the TOML from the relays; if logged in, the session client
+   is reused. The TOML is validated again (relay content is untrusted) and
+   all HTML is sanitized before rendering.
+
+   Desktop/mobile have no URL bar, so in-app navigation goes through the
+   **Quizzes** page (`/quizzes`, in the nav): the *Open a quiz* form accepts
+   a pasted `/quiz/<npub>/<slug>` link or an npub + slug pair (works
+   logged-out), and when logged in it also lists *My quizzes* — your
+   published articles fetched from the relays — each linking into the
+   viewer. All in-app navigation uses Dioxus `Link` routing, so it works
+   identically on web, desktop, and mobile.
+
+Routes:
+
+| Route | Who | Purpose |
+|---|---|---|
+| `/quizzes` | anyone; login to list your own | Quiz library: open a quiz by link/npub+slug, browse your published quizzes |
+| `/quiz/upload` | anyone (preview); login to publish | Author + preview + publish a quiz TOML |
+| `/quiz/:npub/:slug` | anyone, no login | Read sections and play quizzes |
+
+## TOML format
+
+```toml
+[article]
+title = "Understanding Newton's Laws"
+slug = "newtons-laws"
+author = "Amiya"
+subject = "Physics"
+level = "Class 9"
+language = "en"
+version = 1
+
+[[sections]]
+title = "Introduction"
+markdown = """
+# Newton's Laws of Motion
+
+Newton's laws explain how objects move
+and how forces affect their motion.
+
+Motion depends on the forces acting on an object.
+"""
+
+[[sections]]
+title = "First Law"
+markdown = """
+## Law of Inertia
+
+An object remains at rest or in uniform
+motion unless acted upon by an external force.
+"""
+
+[[quizzes]]
+id = "quiz-1"
+title = "Understanding Inertia"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q1"
+question = "What happens when no external force acts on an object?"
+options = [
+    "It always stops",
+    "It maintains its state of motion",
+    "It accelerates",
+    "It changes direction"
+]
+answer = 1
+introduction = """Short markdown introduction at top of quiz"""
+explanation = """This is Newton's first law of motion written in markdown"""
+
+[[quizzes.questions]]
+id = "q2"
+question = "What happens when no external force acts on an object?"
+options = [
+    "It always stops",
+    "It maintains its state of motion",
+    "It accelerates",
+    "It changes direction"
+]
+answer = 1
+introduction = """Short markdown introduction at top of quiz"""
+explanation = """This is Newton's first law of motion written in markdown"""
+```
+
+### `[article]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | Article title |
+| `slug` | yes | URL/identity: lowercase letters, digits, hyphens (`newtons-laws`). Used as the `d` tag and in `/quiz/:npub/:slug`. |
+| `author` | yes | Display name |
+| `subject` | yes | e.g. `Physics` — shown as a chip, published as a `t` tag |
+| `level` | yes | e.g. `Class 9` — shown as a chip, published as a `t` tag |
+| `language` | yes | e.g. `en` |
+| `version` | yes | Must be `1` |
+
+### `[[sections]]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `title` | yes | Section heading |
+| `markdown` | yes | Full Markdown body (headings, lists, code fences, tables…) |
+
+### `[[quizzes]]` and `[[quizzes.questions]]`
+
+| Field | Required | Notes |
+|---|---|---|
+| `id` | yes | Unique per article (quiz ids); unique per quiz (question ids) |
+| `title` (quiz) | yes | Quiz heading |
+| `type` (quiz) | yes | Only `single_choice` is supported |
+| `question` | yes | Question text |
+| `options` | yes | At least 2 |
+| `answer` | yes | 0-based index into `options` of the correct answer |
+| `introduction` | no | Short Markdown shown above the question |
+| `explanation` | no | Markdown shown after submitting |
+
+### Validation rules
+
+Parsing fails (with one error per line, shown inline in the upload UI) if:
+
+- the file exceeds **256 KB** (enforced on upload *and* on download);
+- `[article]` fields are missing/empty, `version != 1`, or `slug` doesn't
+  match `[a-z0-9][a-z0-9-]*`;
+- there are no sections and no quizzes; a section has an empty title/markdown;
+- quiz/question ids are duplicated or empty; a quiz has no questions;
+- `type` is not `single_choice`; a question has fewer than 2 options;
+- `answer` is out of range for `options`.
+
+## Playing a quiz
+
+- Options are **shuffled on every load**; the correct answer is tracked
+  through the shuffle.
+- Pick an answer and submit: the choice **locks**, the correct option turns
+  green (a wrong pick red), and the explanation (if any) appears.
+- A progress line and final **score summary** (`You scored X out of Y`)
+  appear across all quizzes in the article. Scores are not stored or posted.
+
+## Markdown rendering & security
+
+Markdown is rendered with [comrak](https://docs.rs/comrak) (strikethrough,
+autolink, tables, footnotes; `syntect` syntax highlighting with the
+`base16-ocean.dark` theme) and then passed through
+[ammonia](https://docs.rs/ammonia) before being injected into the page —
+raw HTML in the source is escaped (`unsafe_: false`) and scripts, event
+handlers, and `javascript:` URLs are stripped. Relay-supplied TOML is
+re-validated before anything renders. The single rendering path is
+`render_markdown` in `packages/api/src/quiz.rs`; the NIP-23 article content
+is plain Markdown for other clients.
+
+## Nostr events
+
+**kind 30011** — the source of truth, content = raw TOML text:
+
+```
+["d", "<slug>"] ["title", "<title>"] ["t", "<subject>"] ["t", "<level>"]
+```
+
+**kind 2318** (NIP-23) — compatibility article; content = sections joined
+as `# <section title>` + Markdown, with a footer noting the TOML source:
+
+```
+["d", "<slug>"] ["title", "<title>"] ["published_at", "<unix_ts>"]
+["summary", "<first ~160 chars>"] ["t", "<subject>"] ["t", "<level>"]
+["a", "30011:<author_pubkey_hex>:<slug>"]
+```
+
+Because kind 30011 is parameterized replaceable, publishing again with the
+same slug (same author) updates the article at the same
+`/quiz/<npub>/<slug>` URL.
+
+## Code map
+
+| File | What |
+|---|---|
+| `packages/api/src/quiz.rs` | TOML model, validation, Markdown→sanitized-HTML, kind 30011/2318 publish, anonymous/session fetch, option shuffle (+ unit tests) |
+| `packages/ui/src/components/quiz.rs` | `Markdown`, `QuizQuestion`, `QuizBlock`, `ArticleBody` components |
+| `packages/ui/src/views/quiz/home.rs` | `/quizzes` — open-by-link form + "My quizzes" library |
+| `packages/ui/src/views/quiz/upload.rs` | `/quiz/upload` — file/paste input, live preview, publish flow |
+| `packages/ui/src/views/quiz/viewer.rs` | `/quiz/:npub/:slug` — anonymous fetch + render |
+| `packages/ui/src/components/nav.rs` | "Quizzes" + "Upload quiz" nav links (shared desktop/mobile); sun/moon theme icon toggle |
+| `packages/ui/assets/styling/quiz.css` | Prose styles for comrak-produced HTML |
+| `packages/web/src/main.rs` (+ desktop/mobile) | Route registrations |
+
+## Limitations
+
+- Only `single_choice` questions for now.
+- The `/quizzes` library lists only your own published quizzes; other
+  authors' quizzes are reached via shared `/quiz/<npub>/<slug>` links or
+  the *Open a quiz* form (no global discovery feed).
+- Scores/attempts are session-local; nothing is published about results.

@@ -183,6 +183,16 @@ fn NavbarItems(
             class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
             "Post"
         }
+        Link {
+            to: "/quizzes",
+            class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
+            "Quizzes"
+        }
+        Link {
+            to: "/quiz/upload",
+            class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
+            "Upload quiz"
+        }
 
         ListsDropdown {}
 
@@ -195,9 +205,36 @@ fn NavbarItems(
         }
 
         button {
-            class: "bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-white py-2 px-4 rounded-xl hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors",
+            class: "p-2 rounded-full bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-white hover:bg-gray-300 dark:hover:bg-gray-500 transition-colors",
             onclick: move |evt| toggle_dark_mode(evt),
-            if theme() == "dark" { "☀️ Light Mode" } else { "🌙 Dark Mode" }
+            title: if theme() == "dark" { "Switch to light mode" } else { "Switch to dark mode" },
+            aria_label: if theme() == "dark" { "Switch to light mode" } else { "Switch to dark mode" },
+            if theme() == "dark" {
+                svg {
+                    class: "w-5 h-5",
+                    xmlns: "http://www.w3.org/2000/svg",
+                    fill: "none",
+                    view_box: "0 0 24 24",
+                    stroke: "currentColor",
+                    stroke_width: "2",
+                    stroke_linecap: "round",
+                    stroke_linejoin: "round",
+                    circle { cx: "12", cy: "12", r: "4" }
+                    path { d: "M12 2v2 M12 20v2 M4.93 4.93l1.41 1.41 M17.66 17.66l1.41 1.41 M2 12h2 M20 12h2 M6.34 17.66l-1.41 1.41 M19.07 4.93l-1.41 1.41" }
+                }
+            } else {
+                svg {
+                    class: "w-5 h-5",
+                    xmlns: "http://www.w3.org/2000/svg",
+                    fill: "none",
+                    view_box: "0 0 24 24",
+                    stroke: "currentColor",
+                    stroke_width: "2",
+                    stroke_linecap: "round",
+                    stroke_linejoin: "round",
+                    path { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }
+                }
+            }
         }
     }
 }
