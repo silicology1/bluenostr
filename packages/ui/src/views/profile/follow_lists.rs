@@ -48,13 +48,17 @@ enum ListKind {
 /// Shared Followers page — works on web, desktop, and mobile.
 #[component]
 pub fn Followers(npub: String) -> Element {
-    rsx! { UserListPage { npub, kind: ListKind::Followers } }
+    rsx! {
+        UserListPage { npub, kind: ListKind::Followers }
+    }
 }
 
 /// Shared FollowingUsers page — works on web, desktop, and mobile.
 #[component]
 pub fn FollowingUsers(npub: String) -> Element {
-    rsx! { UserListPage { npub, kind: ListKind::Following } }
+    rsx! {
+        UserListPage { npub, kind: ListKind::Following }
+    }
 }
 
 #[component]
@@ -71,7 +75,9 @@ fn UserListPage(npub: String, kind: ListKind) -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -267,11 +273,15 @@ fn UserListPage(npub: String, kind: ListKind) -> Element {
 
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
-            Link { to: format!("/profile/{npub}"), class: "text-sm text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400",
+            Link {
+                to: format!("/profile/{npub}"),
+                class: "text-sm text-gray-500 dark:text-gray-400 hover:text-purple-600 dark:hover:text-purple-400",
                 "← Back to profile"
             }
             div { class: "flex items-baseline gap-2 mt-3 mb-6",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "{title}" }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "{title}"
+                }
                 if let Some(count) = total_count() {
                     span { class: "text-sm text-gray-500 dark:text-gray-500", "({count.display()})" }
                 }
@@ -287,7 +297,11 @@ fn UserListPage(npub: String, kind: ListKind) -> Element {
                 p { class: "text-sm text-gray-500 dark:text-gray-500", "Loading..." }
             } else if visible_users.is_empty() {
                 p { class: "text-sm text-gray-500 dark:text-gray-500",
-                    if kind == ListKind::Followers { "No followers yet." } else { "Not following anyone yet." }
+                    if kind == ListKind::Followers {
+                        "No followers yet."
+                    } else {
+                        "Not following anyone yet."
+                    }
                 }
             } else {
                 div { class: "space-y-2 pb-4",
@@ -317,7 +331,11 @@ fn UserListPage(npub: String, kind: ListKind) -> Element {
                                     ListKind::Following => load_more_following(evt),
                                 }
                             },
-                            if loading_more() { "Loading..." } else { "Load more" }
+                            if loading_more() {
+                                "Loading..."
+                            } else {
+                                "Load more"
+                            }
                         }
                     }
                 } else {
@@ -353,30 +371,40 @@ fn UserRow(
 
     rsx! {
         div { class: "flex items-center gap-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-3",
-            Link { to: format!("/profile/{npub}"), class: "flex items-center gap-3 min-w-0 flex-1 hover:opacity-80 transition-opacity",
+            Link {
+                to: format!("/profile/{npub}"),
+                class: "flex items-center gap-3 min-w-0 flex-1 hover:opacity-80 transition-opacity",
                 if let Some(url) = picture {
-                    img { class: "w-10 h-10 rounded-full object-cover flex-shrink-0", src: "{url}" }
+                    img {
+                        class: "w-10 h-10 rounded-full object-cover flex-shrink-0",
+                        src: "{url}",
+                    }
                 } else {
-                    div {
-                        class: "w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
+                    div { class: "w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
                         "{initial}"
                     }
                 }
                 div { class: "min-w-0",
-                    p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "{display_name}" }
-                    p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "{npub}" }
+                    p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                        "{display_name}"
+                    }
+                    p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                        "{npub}"
+                    }
                 }
             }
             if !is_me {
                 button {
-                    class: if is_following {
-                        "text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50 flex-shrink-0"
-                    } else {
-                        "text-xs px-3 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50 flex-shrink-0"
-                    },
+                    class: if is_following { "text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50 flex-shrink-0" } else { "text-xs px-3 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50 flex-shrink-0" },
                     disabled: busy,
                     onclick: move |_| on_toggle_follow.call(()),
-                    if busy { "..." } else if is_following { "Following" } else { "Follow" }
+                    if busy {
+                        "..."
+                    } else if is_following {
+                        "Following"
+                    } else {
+                        "Follow"
+                    }
                 }
             }
         }

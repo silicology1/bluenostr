@@ -1,5 +1,7 @@
 # Testing Website
 
+https://bluenostr.vercel.app/
+
 ## Quiz articles
 
 Upload a TOML file (Markdown notes + quizzes) from **Upload quiz** in the
@@ -36,6 +38,10 @@ dx fmt
 
 ```bash
 dx bundle --release
+```
+
+```bash
+dx bundle --package web --release
 ```
 
 

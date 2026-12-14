@@ -100,8 +100,7 @@ pub fn Nav() -> Element {
                 }
             }
 
-            div {
-                class: if nav_open() { "block lg:hidden" } else { "hidden lg:hidden" },
+            div { class: if nav_open() { "block lg:hidden" } else { "hidden lg:hidden" },
                 div { class: "px-4 py-3 space-y-2 text-xl border-t border-gray-200 dark:border-gray-700",
                     NavbarItems { theme, session, encrypted_blob }
                     if session().is_some() {
@@ -275,8 +274,7 @@ fn ListsDropdown() -> Element {
                     class: "fixed inset-0 z-10",
                     onclick: move |_| open.set(false),
                 }
-                div {
-                    class: "absolute left-0 mt-1 w-52 z-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1",
+                div { class: "absolute left-0 mt-1 w-52 z-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1",
                     Link {
                         to: "/lists",
                         class: "block py-2 px-4 text-sm text-gray-700 hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",

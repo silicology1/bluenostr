@@ -33,7 +33,9 @@ pub fn Post() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let mut notes: Signal<Vec<NoteItem>> = use_signal(Vec::new);
@@ -190,7 +192,9 @@ pub fn Post() -> Element {
 
             div { class: "flex items-center justify-between mb-6",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Home" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "Home"
+                    }
                 }
             }
 
@@ -208,7 +212,11 @@ pub fn Post() -> Element {
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                         disabled: posting() || content().trim().is_empty(),
                         onclick: post_note,
-                        if posting() { "Publishing..." } else { "Post Note" }
+                        if posting() {
+                            "Publishing..."
+                        } else {
+                            "Post Note"
+                        }
                     }
                 }
             }
@@ -220,17 +228,25 @@ pub fn Post() -> Element {
             }
 
             div { class: "flex items-center justify-between mb-3",
-                h2 { class: "text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide", "Recent Notes" }
+                h2 { class: "text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide",
+                    "Recent Notes"
+                }
                 button {
                     class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     onclick: move |_| fetch_notes(),
-                    if loading_feed() { "Refreshing..." } else { "Refresh" }
+                    if loading_feed() {
+                        "Refreshing..."
+                    } else {
+                        "Refresh"
+                    }
                 }
             }
 
             div { class: "space-y-3 pb-8",
                 if notes().is_empty() && !loading_feed() {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500", "No notes yet — be the first to post!" }
+                    p { class: "text-sm text-gray-500 dark:text-gray-500",
+                        "No notes yet — be the first to post!"
+                    }
                 }
                 for note in notes() {
                     NoteCard {

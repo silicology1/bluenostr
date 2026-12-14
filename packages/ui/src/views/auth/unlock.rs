@@ -32,8 +32,12 @@ pub fn Unlock(
     rsx! {
         div { class: "flex items-center justify-center min-h-screen px-4",
             div { class: "w-full max-w-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-xl p-8",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1", "Welcome back" }
-                p { class: "text-sm text-gray-500 dark:text-gray-400 mb-6", "Enter your passphrase to unlock your session." }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1",
+                    "Welcome back"
+                }
+                p { class: "text-sm text-gray-500 dark:text-gray-400 mb-6",
+                    "Enter your passphrase to unlock your session."
+                }
                 if let Some(msg) = error_msg() {
                     div { class: "mb-4 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3",
                         "{msg}"
@@ -71,7 +75,11 @@ pub fn Unlock(
                             unlocking.set(false);
                         }
                     },
-                    if unlocking() { "Unlocking..." } else { "Unlock" }
+                    if unlocking() {
+                        "Unlocking..."
+                    } else {
+                        "Unlock"
+                    }
                 }
                 button {
                     class: "block w-full text-center text-xs text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 mt-4",

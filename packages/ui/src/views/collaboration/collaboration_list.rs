@@ -110,8 +110,12 @@ pub fn CollaborationAgreements() -> Element {
     rsx! {
         div { class: "max-w-3xl mx-auto px-4 py-8",
             div { class: "flex items-center justify-between mb-6",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Collaboration Agreements" }
-                Link { to: "/collaboration-commitments", class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "Collaboration Agreements"
+                }
+                Link {
+                    to: "/collaboration-commitments",
+                    class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     "+ Add your commitment"
                 }
             }
@@ -125,7 +129,9 @@ pub fn CollaborationAgreements() -> Element {
             if loading() && agreements().is_empty() {
                 p { class: "text-sm text-gray-500 dark:text-gray-500", "Loading agreements…" }
             } else if agreements().is_empty() {
-                p { class: "text-sm text-gray-500 dark:text-gray-500", "No agreements yet — be the first to commit." }
+                p { class: "text-sm text-gray-500 dark:text-gray-500",
+                    "No agreements yet — be the first to commit."
+                }
             }
 
             div { class: "space-y-4",
@@ -268,10 +274,16 @@ pub fn CommitmentsByNpub(npub: String) -> Element {
         div { class: "max-w-3xl mx-auto px-4 py-8",
             div { class: "flex items-center justify-between mb-6",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Commitments by {display_name}" }
-                    p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "{npub}" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "Commitments by {display_name}"
+                    }
+                    p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                        "{npub}"
+                    }
                 }
-                Link { to: "/collaboration-agreements", class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 flex-shrink-0",
+                Link {
+                    to: "/collaboration-agreements",
+                    class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 flex-shrink-0",
                     "All agreements →"
                 }
             }
@@ -285,7 +297,9 @@ pub fn CommitmentsByNpub(npub: String) -> Element {
             if loading() && agreements().is_empty() {
                 p { class: "text-sm text-gray-500 dark:text-gray-500", "Loading commitments…" }
             } else if agreements().is_empty() && status().is_none() {
-                p { class: "text-sm text-gray-500 dark:text-gray-500", "No commitments from this contributor yet." }
+                p { class: "text-sm text-gray-500 dark:text-gray-500",
+                    "No commitments from this contributor yet."
+                }
             }
 
             div { class: "space-y-4",
@@ -327,20 +341,26 @@ fn AgreementCard(
     rsx! {
         div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4",
             div { class: "flex items-center justify-between mb-2",
-                Link { to: format!("/commitments/{npub}"), class: "text-xs text-gray-500 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 hover:underline",
+                Link {
+                    to: format!("/commitments/{npub}"),
+                    class: "text-xs text-gray-500 dark:text-gray-500 hover:text-purple-600 dark:hover:text-purple-400 hover:underline",
                     "{display_name}"
                 }
                 if show_delete {
                     button {
                         class: "text-xs text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300 font-medium",
                         onclick: move |_| {
-                            if let Some(handler) = &on_delete { handler.call(()); }
+                            if let Some(handler) = &on_delete {
+                                handler.call(());
+                            }
                         },
                         "Delete"
                     }
                 }
             }
-            p { class: "text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words", "{agreement.content}" }
+            p { class: "text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words",
+                "{agreement.content}"
+            }
         }
     }
 }

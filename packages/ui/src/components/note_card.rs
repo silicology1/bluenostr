@@ -172,16 +172,22 @@ pub fn NoteCard(
                     class: "flex items-center gap-3 min-w-0 hover:opacity-80 transition-opacity",
                     onclick: move |evt: MouseEvent| evt.stop_propagation(),
                     if let Some(url) = picture {
-                        img { class: "w-9 h-9 rounded-full object-cover flex-shrink-0", src: "{url}" }
+                        img {
+                            class: "w-9 h-9 rounded-full object-cover flex-shrink-0",
+                            src: "{url}",
+                        }
                     } else {
-                        div {
-                            class: "w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
+                        div { class: "w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
                             "{initial}"
                         }
                     }
                     div { class: "min-w-0",
-                        p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "{display_name}" }
-                        p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "{shorten(&npub)}" }
+                        p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                            "{display_name}"
+                        }
+                        p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                            "{shorten(&npub)}"
+                        }
                     }
                 }
                 Link {
@@ -215,7 +221,9 @@ pub fn NoteCard(
             if !note_tags.is_empty() {
                 div { class: "flex gap-1.5 flex-wrap mb-3",
                     for tag in note_tags.iter() {
-                        span { class: "text-xs px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "#{tag}" }
+                        span { class: "text-xs px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",
+                            "#{tag}"
+                        }
                     }
                 }
             }
@@ -240,22 +248,34 @@ pub fn NoteCard(
                     class: if liked() { "flex items-center gap-1.5 text-xs text-red-500" } else { "flex items-center gap-1.5 text-xs hover:text-red-500 transition-colors" },
                     disabled: busy(),
                     onclick: do_like,
-                    if liked() { "❤️ {like_count()}" } else { "🤍 {like_count()}" }
+                    if liked() {
+                        "❤️ {like_count()}"
+                    } else {
+                        "🤍 {like_count()}"
+                    }
                 }
                 button {
                     class: if bookmarked { "flex items-center gap-1.5 text-xs text-purple-600 dark:text-purple-400" } else { "flex items-center gap-1.5 text-xs hover:text-purple-600 dark:hover:text-purple-400 transition-colors" },
                     onclick: move |evt| {
                         evt.stop_propagation();
-                        if let Some(handler) = &on_toggle_bookmark { handler.call(()); }
+                        if let Some(handler) = &on_toggle_bookmark {
+                            handler.call(());
+                        }
                     },
-                    if bookmarked { "🔖 Saved" } else { "🔖 Save" }
+                    if bookmarked {
+                        "🔖 Saved"
+                    } else {
+                        "🔖 Save"
+                    }
                 }
                 if show_delete {
                     button {
                         class: "ml-auto text-xs text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300 font-medium",
                         onclick: move |evt| {
                             evt.stop_propagation();
-                            if let Some(handler) = &on_delete { handler.call(()); }
+                            if let Some(handler) = &on_delete {
+                                handler.call(());
+                            }
                         },
                         "Delete"
                     }

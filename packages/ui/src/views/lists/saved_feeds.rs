@@ -30,7 +30,9 @@ pub fn MyFeedsHome() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -116,7 +118,9 @@ pub fn MyFeedsHome() -> Element {
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "mb-6",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "My feeds" }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "My feeds"
+                }
                 p { class: "text-sm text-gray-500 dark:text-gray-400",
                     "Curated feeds you've saved. Reorder them, or paste a link someone shared to add theirs."
                 }
@@ -154,7 +158,7 @@ pub fn MyFeedsHome() -> Element {
             }
 
             div { class: "space-y-2 pb-8",
-                for (index , feed) in feeds().into_iter().enumerate() {
+                for (index, feed) in feeds().into_iter().enumerate() {
                     div {
                         key: "{feed.creator_npub}-{feed.keyword}",
                         class: "flex items-center gap-3 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg px-3 py-2",
@@ -172,9 +176,15 @@ pub fn MyFeedsHome() -> Element {
                                 "▼"
                             }
                         }
-                        Link { to: format!("/list/{}/{}", feed.creator_npub, feed.keyword), class: "flex-1 min-w-0 hover:opacity-80 transition-opacity",
-                            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "#{feed.keyword}" }
-                            p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "by {shorten(&feed.creator_npub)}" }
+                        Link {
+                            to: format!("/list/{}/{}", feed.creator_npub, feed.keyword),
+                            class: "flex-1 min-w-0 hover:opacity-80 transition-opacity",
+                            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                                "#{feed.keyword}"
+                            }
+                            p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                                "by {shorten(&feed.creator_npub)}"
+                            }
                         }
                         button {
                             class: "text-xs text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300 font-medium flex-shrink-0",

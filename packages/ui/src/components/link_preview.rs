@@ -266,7 +266,11 @@ pub fn LinkPreview(url: String) -> Element {
                     target: "_blank",
                     rel: "noopener noreferrer",
                     class: "block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800",
-                    img { src: "{url}", class: "w-full max-h-96 object-cover", loading: "lazy" }
+                    img {
+                        src: "{url}",
+                        class: "w-full max-h-96 object-cover",
+                        loading: "lazy",
+                    }
                 }
             } else if is_embeddable_video {
                 if playing() {
@@ -291,7 +295,11 @@ pub fn LinkPreview(url: String) -> Element {
                         class: "relative block w-full aspect-video rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 group bg-gray-900",
                         onclick: move |_| playing.set(true),
                         if let Some(thumb) = thumbnail.clone() {
-                            img { src: "{thumb}", class: "w-full h-full object-cover", loading: "lazy" }
+                            img {
+                                src: "{thumb}",
+                                class: "w-full h-full object-cover",
+                                loading: "lazy",
+                            }
                         } else {
                             div { class: "w-full h-full flex flex-col items-center justify-center gap-2 text-gray-500",
                                 span { class: "text-3xl", "🎬" }
@@ -348,11 +356,17 @@ pub fn LinkPreview(url: String) -> Element {
                             rel: "noopener noreferrer",
                             class: "block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 hover:border-purple-300 dark:hover:border-purple-800 transition-colors",
                             if let Some(img_url) = p.og_image.clone() {
-                                img { src: "{img_url}", class: "w-full max-h-64 object-cover", loading: "lazy" }
+                                img {
+                                    src: "{img_url}",
+                                    class: "w-full max-h-64 object-cover",
+                                    loading: "lazy",
+                                }
                             }
                             div { class: "p-2.5 bg-gray-50 dark:bg-gray-800/50",
                                 if let Some(title) = p.og_title.clone() {
-                                    p { class: "text-xs font-medium text-gray-700 dark:text-gray-300 truncate", "{title}" }
+                                    p { class: "text-xs font-medium text-gray-700 dark:text-gray-300 truncate",
+                                        "{title}"
+                                    }
                                 }
                                 p { class: "text-xs text-gray-400 dark:text-gray-500 truncate", "{url}" }
                             }

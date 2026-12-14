@@ -41,7 +41,9 @@ pub fn CollaborationCommitmentForm() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -113,8 +115,12 @@ pub fn CollaborationCommitmentForm() -> Element {
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "flex items-center justify-between mb-6",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Collaboration Commitments" }
-                Link { to: "/collaboration-agreements", class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "Collaboration Commitments"
+                }
+                Link {
+                    to: "/collaboration-agreements",
+                    class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     "View all agreements →"
                 }
             }
@@ -144,7 +150,11 @@ pub fn CollaborationCommitmentForm() -> Element {
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                         disabled: posting() || content().trim().is_empty(),
                         onclick: submit,
-                        if posting() { "Publishing..." } else { "Submit Commitment" }
+                        if posting() {
+                            "Publishing..."
+                        } else {
+                            "Submit Commitment"
+                        }
                     }
                 }
             }

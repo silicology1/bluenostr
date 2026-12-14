@@ -105,7 +105,9 @@ pub fn Thread(id: String) -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -322,7 +324,9 @@ pub fn Thread(id: String) -> Element {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             button {
                 class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 mb-4",
-                onclick: move |_| { nav.go_back(); },
+                onclick: move |_| {
+                    nav.go_back();
+                },
                 "← Back"
             }
 
@@ -333,7 +337,9 @@ pub fn Thread(id: String) -> Element {
             }
 
             if let Some(true_root_id) = thread_root_id() {
-                Link { to: format!("/note/{true_root_id}"), class: "inline-block text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 hover:underline mb-3",
+                Link {
+                    to: format!("/note/{true_root_id}"),
+                    class: "inline-block text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 hover:underline mb-3",
                     "↑ View full thread"
                 }
             }
@@ -366,8 +372,8 @@ pub fn Thread(id: String) -> Element {
 
             if active_target() == root_id_for_composer || active_target().is_empty() {
                 ReplyComposer {
-                    reply_text: reply_text,
-                    posting: posting,
+                    reply_text,
+                    posting,
                     on_submit: move |_| on_post_reply(()),
                     on_cancel: None,
                 }
@@ -384,11 +390,11 @@ pub fn Thread(id: String) -> Element {
                     nodes: reply_tree(),
                     depth: 0,
                     session: session_for_cards.clone(),
-                    active_target: active_target,
-                    active_target_author: active_target_author,
-                    reply_text: reply_text,
-                    posting: posting,
-                    on_post_reply: on_post_reply,
+                    active_target,
+                    active_target_author,
+                    reply_text,
+                    posting,
+                    on_post_reply,
                 }
             }
         }
@@ -423,7 +429,11 @@ fn ReplyComposer(
                     class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-1.5 text-sm font-medium transition-colors",
                     disabled: posting() || reply_text().trim().is_empty(),
                     onclick: move |_| on_submit.call(()),
-                    if posting() { "Replying..." } else { "Reply" }
+                    if posting() {
+                        "Replying..."
+                    } else {
+                        "Reply"
+                    }
                 }
             }
         }
@@ -460,14 +470,14 @@ fn RepliesList(
             for node in nodes.into_iter().take(visible) {
                 ReplyNodeView {
                     key: "{node.note.id}",
-                    node: node,
-                    depth: depth,
+                    node,
+                    depth,
                     session: session.clone(),
-                    active_target: active_target,
-                    active_target_author: active_target_author,
-                    reply_text: reply_text,
-                    posting: posting,
-                    on_post_reply: on_post_reply,
+                    active_target,
+                    active_target_author,
+                    reply_text,
+                    posting,
+                    on_post_reply,
                 }
             }
             if hidden > 0 {
@@ -538,8 +548,8 @@ fn ReplyNodeView(
 
             if active_target() == note_id {
                 ReplyComposer {
-                    reply_text: reply_text,
-                    posting: posting,
+                    reply_text,
+                    posting,
                     on_submit: move |_| on_post_reply.call(()),
                     on_cancel: move |_| {
                         active_target.set(String::new());
@@ -561,11 +571,11 @@ fn ReplyNodeView(
                             nodes: node.children.clone(),
                             depth: depth + 1,
                             session: session.clone(),
-                            active_target: active_target,
-                            active_target_author: active_target_author,
-                            reply_text: reply_text,
-                            posting: posting,
-                            on_post_reply: on_post_reply,
+                            active_target,
+                            active_target_author,
+                            reply_text,
+                            posting,
+                            on_post_reply,
                         }
                     }
                 }

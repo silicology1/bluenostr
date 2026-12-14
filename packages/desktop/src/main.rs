@@ -116,15 +116,10 @@ fn UnlockPage() -> Element {
             on_unlock_passphrase: move |passphrase: String| {
                 let crypto = crypto.clone();
                 spawn(async move {
-                    let _ = api::unlock_session(
-                        session,
-                        encrypted_blob,
-                        crypto,
-                        &passphrase,
-                    )
-                    .await;
+                    let _ = api::unlock_session(session, encrypted_blob, crypto, &passphrase)
+                        .await;
                 });
-            }
+            },
         }
     }
 }

@@ -55,16 +55,21 @@ pub fn NotificationBell(session: Option<SessionHandle>) -> Element {
                 },
                 "🔔"
                 if unread > 0 {
-                    span {
-                        class: "absolute -top-1 -right-1 bg-red-500 text-white text-[10px] leading-none rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center",
-                        if unread > 9 { "9+" } else { "{unread}" }
+                    span { class: "absolute -top-1 -right-1 bg-red-500 text-white text-[10px] leading-none rounded-full min-w-[16px] h-4 px-1 flex items-center justify-center",
+                        if unread > 9 {
+                            "9+"
+                        } else {
+                            "{unread}"
+                        }
                     }
                 }
             }
             if open() {
-                div { class: "fixed inset-0 z-10", onclick: move |_| open.set(false) }
                 div {
-                    class: "absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto z-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1",
+                    class: "fixed inset-0 z-10",
+                    onclick: move |_| open.set(false),
+                }
+                div { class: "absolute right-0 mt-2 w-80 max-h-96 overflow-y-auto z-20 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-1",
                     NotificationList { session: session.clone() }
                 }
             }
@@ -79,18 +84,26 @@ fn NotificationList(session: Option<SessionHandle>) -> Element {
 
     if (notif.loading)() && items.is_empty() {
         return rsx! {
-            p { class: "text-sm text-gray-500 dark:text-gray-500 px-4 py-6 text-center", "Loading..." }
+            p { class: "text-sm text-gray-500 dark:text-gray-500 px-4 py-6 text-center",
+                "Loading..."
+            }
         };
     }
     if items.is_empty() {
         return rsx! {
-            p { class: "text-sm text-gray-500 dark:text-gray-500 px-4 py-6 text-center", "No notifications yet." }
+            p { class: "text-sm text-gray-500 dark:text-gray-500 px-4 py-6 text-center",
+                "No notifications yet."
+            }
         };
     }
 
     rsx! {
         for item in items {
-            NotificationRow { key: "{item.id}", item: item.clone(), session: session.clone() }
+            NotificationRow {
+                key: "{item.id}",
+                item: item.clone(),
+                session: session.clone(),
+            }
         }
     }
 }

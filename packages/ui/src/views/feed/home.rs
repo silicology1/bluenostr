@@ -35,7 +35,9 @@ pub fn Home() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let mut notes = use_signal(Vec::new);
@@ -240,7 +242,9 @@ pub fn Home() -> Element {
             // Header
             div { class: "flex items-center justify-between mb-6",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Academic Nostr" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "Academic Nostr"
+                    }
                 }
             }
 
@@ -298,7 +302,11 @@ pub fn Home() -> Element {
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                         disabled: posting() || content().trim().is_empty(),
                         onclick: post_note,
-                        if posting() { "Publishing..." } else { "Post Academic Note" }
+                        if posting() {
+                            "Publishing..."
+                        } else {
+                            "Post Academic Note"
+                        }
                     }
                 }
             }
@@ -313,7 +321,7 @@ pub fn Home() -> Element {
             div { class: "flex items-center justify-between mb-3",
                 h2 { class: "text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide",
                     if !filter_tag().is_empty() {
-                        { format!("Posts tagged #{}", filter_tag()) }
+                        {format!("Posts tagged #{}", filter_tag())}
                     } else {
                         {"All Posts".to_string()}
                     }
@@ -321,7 +329,11 @@ pub fn Home() -> Element {
                 button {
                     class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     onclick: move |_| fetch_notes(),
-                    if loading_feed() { "Refreshing..." } else { "Refresh" }
+                    if loading_feed() {
+                        "Refreshing..."
+                    } else {
+                        "Refresh"
+                    }
                 }
             }
 
@@ -329,7 +341,7 @@ pub fn Home() -> Element {
                 if notes().is_empty() && !loading_feed() {
                     p { class: "text-sm text-gray-500 dark:text-gray-500",
                         if !filter_tag().is_empty() {
-                            { format!("No posts with tag #{} yet", filter_tag) }
+                            {format!("No posts with tag #{} yet", filter_tag)}
                         } else {
                             {"No posts yet — be the first to post!".to_string()}
                         }

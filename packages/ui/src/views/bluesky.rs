@@ -465,7 +465,9 @@ pub fn PublicBsky() -> Element {
     use_effect(move || {
         nav.replace(format!("/public-bsky-feed/{DEFAULT_HANDLE}/{DEFAULT_RKEY}"));
     });
-    rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Loading..." } }
+    rsx! {
+        div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Loading..." }
+    }
 }
 
 /// A read-only view of a public Bluesky custom feed, addressed by the
@@ -562,16 +564,24 @@ pub fn PublicBskyFeed(handle: String, rkey: String) -> Element {
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "flex items-center justify-between mb-4 gap-3",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Public Feed" }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "Public Feed"
+                }
                 div { class: "flex items-center gap-3 flex-shrink-0",
-                    Link { to: "/public-bsky-feeds", class: "text-xs text-purple-600 dark:text-purple-400 hover:underline whitespace-nowrap",
+                    Link {
+                        to: "/public-bsky-feeds",
+                        class: "text-xs text-purple-600 dark:text-purple-400 hover:underline whitespace-nowrap",
                         "Saved feeds"
                     }
                     button {
                         r#type: "button",
                         class: "text-xs px-3 py-1.5 rounded-lg border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:border-purple-400 dark:hover:border-purple-600 transition-colors whitespace-nowrap",
                         onclick: toggle_saved,
-                        if is_saved() { "★ Saved" } else { "☆ Save feed" }
+                        if is_saved() {
+                            "★ Saved"
+                        } else {
+                            "☆ Save feed"
+                        }
                     }
                 }
             }
@@ -588,7 +598,11 @@ pub fn PublicBskyFeed(handle: String, rkey: String) -> Element {
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex-shrink-0",
                         disabled: loading(),
                         onclick: go_to_pasted_url,
-                        if loading() { "Loading..." } else { "Load feed" }
+                        if loading() {
+                            "Loading..."
+                        } else {
+                            "Load feed"
+                        }
                     }
                 }
                 p { class: "text-xs text-gray-500 dark:text-gray-500 mt-2",
@@ -618,7 +632,11 @@ pub fn PublicBskyFeed(handle: String, rkey: String) -> Element {
                         class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 disabled:opacity-50",
                         disabled: loading_more(),
                         onclick: load_more,
-                        if loading_more() { "Loading..." } else { "Load more" }
+                        if loading_more() {
+                            "Loading..."
+                        } else {
+                            "Load more"
+                        }
                     }
                 }
             }
@@ -629,7 +647,9 @@ pub fn PublicBskyFeed(handle: String, rkey: String) -> Element {
 #[component]
 fn TextSegmentView(segment: TextSegment) -> Element {
     match segment {
-        TextSegment::Text(t) => rsx! { span { "{t}" } },
+        TextSegment::Text(t) => rsx! {
+            span { "{t}" }
+        },
         TextSegment::Link { url, display } => rsx! {
             a {
                 href: "{url}",
@@ -705,7 +725,9 @@ pub fn PublicBskyFeedList() -> Element {
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "flex items-center justify-between mb-4 gap-3",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Saved Bluesky Feeds" }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                    "Saved Bluesky Feeds"
+                }
                 if missing_defaults {
                     button {
                         r#type: "button",
@@ -759,7 +781,7 @@ pub fn PublicBskyFeedList() -> Element {
             }
 
             div { class: "space-y-2",
-                for (idx , feed) in feed_list.into_iter().enumerate() {
+                for (idx, feed) in feed_list.into_iter().enumerate() {
                     FeedListRow {
                         key: "{feed.handle}-{feed.rkey}",
                         feed: feed.clone(),
@@ -896,9 +918,15 @@ fn FeedListRow(
                     }
                 }
             } else {
-                Link { to: format!("/public-bsky-feed/{}/{}", feed.handle, feed.rkey), class: "flex-1 min-w-0",
-                    p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "{title}" }
-                    p { class: "text-xs text-gray-500 dark:text-gray-500 truncate", "@{feed.handle} · {feed.rkey}" }
+                Link {
+                    to: format!("/public-bsky-feed/{}/{}", feed.handle, feed.rkey),
+                    class: "flex-1 min-w-0",
+                    p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                        "{title}"
+                    }
+                    p { class: "text-xs text-gray-500 dark:text-gray-500 truncate",
+                        "@{feed.handle} · {feed.rkey}"
+                    }
                 }
                 button {
                     r#type: "button",
@@ -966,16 +994,22 @@ fn BskyPostCard(item: FeedItem) -> Element {
                     rel: "noopener noreferrer",
                     class: "flex items-center gap-3 min-w-0 hover:opacity-80 transition-opacity",
                     if let Some(url) = post.author.avatar.clone() {
-                        img { class: "w-9 h-9 rounded-full object-cover flex-shrink-0", src: "{url}" }
+                        img {
+                            class: "w-9 h-9 rounded-full object-cover flex-shrink-0",
+                            src: "{url}",
+                        }
                     } else {
-                        div {
-                            class: "w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
+                        div { class: "w-9 h-9 rounded-full bg-purple-600 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0",
                             "{initial}"
                         }
                     }
                     div { class: "min-w-0",
-                        p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "{display_name}" }
-                        p { class: "text-xs text-gray-500 dark:text-gray-500 truncate", "@{post.author.handle}" }
+                        p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                            "{display_name}"
+                        }
+                        p { class: "text-xs text-gray-500 dark:text-gray-500 truncate",
+                            "@{post.author.handle}"
+                        }
                     }
                 }
                 a {
@@ -988,14 +1022,16 @@ fn BskyPostCard(item: FeedItem) -> Element {
             }
 
             div { class: "text-sm text-gray-900 dark:text-gray-100 whitespace-pre-wrap break-words mb-3",
-                for (idx, seg) in parse_text_with_links(&post.record.text, &post.record.facets).into_iter().enumerate() {
+                for (idx, seg) in parse_text_with_links(&post.record.text, &post.record.facets)
+                    .into_iter()
+                    .enumerate()
+                {
                     TextSegmentView { key: "{idx}", segment: seg }
                 }
             }
 
             if !images.is_empty() {
-                div {
-                    class: if images.len() == 1 { "mb-3" } else { "grid grid-cols-2 gap-1.5 mb-3" },
+                div { class: if images.len() == 1 { "mb-3" } else { "grid grid-cols-2 gap-1.5 mb-3" },
                     for img in images.iter() {
                         button {
                             r#type: "button",
@@ -1064,9 +1100,15 @@ fn BskyPostCard(item: FeedItem) -> Element {
                             class: "relative block w-full aspect-video rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 group bg-gray-900",
                             onclick: move |_| playing.set(true),
                             if let Some(thumb) = v.thumbnail.clone() {
-                                img { src: "{thumb}", class: "w-full h-full object-cover", loading: "lazy" }
+                                img {
+                                    src: "{thumb}",
+                                    class: "w-full h-full object-cover",
+                                    loading: "lazy",
+                                }
                             } else {
-                                div { class: "w-full h-full flex items-center justify-center text-gray-500 text-3xl", "🎬" }
+                                div { class: "w-full h-full flex items-center justify-center text-gray-500 text-3xl",
+                                    "🎬"
+                                }
                             }
                         }
                     }
@@ -1080,16 +1122,26 @@ fn BskyPostCard(item: FeedItem) -> Element {
                     rel: "noopener noreferrer",
                     class: "block rounded-lg overflow-hidden border border-gray-200 dark:border-gray-800 hover:border-purple-300 dark:hover:border-purple-800 transition-colors mb-3",
                     if let Some(thumb) = ext.thumb.clone() {
-                        img { src: "{thumb}", class: "w-full max-h-64 object-cover", loading: "lazy" }
+                        img {
+                            src: "{thumb}",
+                            class: "w-full max-h-64 object-cover",
+                            loading: "lazy",
+                        }
                     }
                     div { class: "p-2.5 bg-gray-50 dark:bg-gray-800/50",
                         if !ext.title.is_empty() {
-                            p { class: "text-xs font-medium text-gray-700 dark:text-gray-300", "{ext.title}" }
+                            p { class: "text-xs font-medium text-gray-700 dark:text-gray-300",
+                                "{ext.title}"
+                            }
                         }
                         if !ext.description.is_empty() {
-                            p { class: "text-xs text-gray-500 dark:text-gray-500 line-clamp-2 mt-0.5", "{ext.description}" }
+                            p { class: "text-xs text-gray-500 dark:text-gray-500 line-clamp-2 mt-0.5",
+                                "{ext.description}"
+                            }
                         }
-                        p { class: "text-xs text-gray-400 dark:text-gray-500 break-all mt-1", "{ext.uri}" }
+                        p { class: "text-xs text-gray-400 dark:text-gray-500 break-all mt-1",
+                            "{ext.uri}"
+                        }
                     }
                 }
             }

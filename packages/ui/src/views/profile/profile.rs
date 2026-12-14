@@ -40,7 +40,9 @@ pub fn Profile(npub: String) -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -285,26 +287,42 @@ pub fn Profile(npub: String) -> Element {
             div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-6 mb-6",
                 div { class: "flex items-start gap-4",
                     if let Some(url) = picture.clone() {
-                        img { class: "w-16 h-16 rounded-full object-cover flex-shrink-0", src: "{url}" }
+                        img {
+                            class: "w-16 h-16 rounded-full object-cover flex-shrink-0",
+                            src: "{url}",
+                        }
                     } else {
-                        div {
-                            class: "w-16 h-16 rounded-full bg-purple-600 text-white flex items-center justify-center text-2xl font-semibold flex-shrink-0",
+                        div { class: "w-16 h-16 rounded-full bg-purple-600 text-white flex items-center justify-center text-2xl font-semibold flex-shrink-0",
                             "{initial}"
                         }
                     }
                     div { class: "flex-1 min-w-0",
-                        h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 truncate", "{display_name}" }
-                        p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono break-all", "{profile_npub}" }
+                        h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 truncate",
+                            "{display_name}"
+                        }
+                        p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono break-all",
+                            "{profile_npub}"
+                        }
                         if let Some(bio) = about.clone() {
-                            p { class: "text-sm text-gray-700 dark:text-gray-300 mt-2 whitespace-pre-wrap", "{bio}" }
+                            p { class: "text-sm text-gray-700 dark:text-gray-300 mt-2 whitespace-pre-wrap",
+                                "{bio}"
+                            }
                         }
                         div { class: "flex items-center gap-4 mt-3 text-sm",
-                            Link { to: format!("/profile/{list_npub}/following"), class: "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400",
-                                span { class: "font-semibold text-gray-900 dark:text-gray-100", "{following_count()}" }
+                            Link {
+                                to: format!("/profile/{list_npub}/following"),
+                                class: "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400",
+                                span { class: "font-semibold text-gray-900 dark:text-gray-100",
+                                    "{following_count()}"
+                                }
                                 " Following"
                             }
-                            Link { to: format!("/profile/{list_npub}/followers"), class: "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400",
-                                span { class: "font-semibold text-gray-900 dark:text-gray-100", "{follower_count().display()}" }
+                            Link {
+                                to: format!("/profile/{list_npub}/followers"),
+                                class: "text-gray-700 dark:text-gray-300 hover:text-purple-600 dark:hover:text-purple-400",
+                                span { class: "font-semibold text-gray-900 dark:text-gray-100",
+                                    "{follower_count().display()}"
+                                }
                                 " Followers"
                             }
                         }
@@ -317,14 +335,16 @@ pub fn Profile(npub: String) -> Element {
                         }
                     } else {
                         button {
-                            class: if is_following {
-                                "text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50 flex-shrink-0"
-                            } else {
-                                "text-xs px-3 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50 flex-shrink-0"
-                            },
+                            class: if is_following { "text-xs px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50 flex-shrink-0" } else { "text-xs px-3 py-1.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50 flex-shrink-0" },
                             disabled: follow_busy(),
                             onclick: toggle_follow,
-                            if follow_busy() { "..." } else if is_following { "Following" } else { "Follow" }
+                            if follow_busy() {
+                                "..."
+                            } else if is_following {
+                                "Following"
+                            } else {
+                                "Follow"
+                            }
                         }
                     }
                 }
@@ -332,7 +352,9 @@ pub fn Profile(npub: String) -> Element {
                 if editing() {
                     div { class: "mt-5 pt-5 border-t border-gray-100 dark:border-gray-800 space-y-3",
                         div {
-                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1", "Display name" }
+                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1",
+                                "Display name"
+                            }
                             input {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 r#type: "text",
@@ -341,7 +363,9 @@ pub fn Profile(npub: String) -> Element {
                             }
                         }
                         div {
-                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1", "Bio" }
+                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1",
+                                "Bio"
+                            }
                             textarea {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 rows: "3",
@@ -350,7 +374,9 @@ pub fn Profile(npub: String) -> Element {
                             }
                         }
                         div {
-                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1", "Avatar URL" }
+                            label { class: "block text-xs text-gray-500 dark:text-gray-400 mb-1",
+                                "Avatar URL"
+                            }
                             input {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 r#type: "text",
@@ -369,7 +395,11 @@ pub fn Profile(npub: String) -> Element {
                                 class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-lg px-4 py-1.5 text-sm font-medium transition-colors",
                                 disabled: saving(),
                                 onclick: save_profile,
-                                if saving() { "Saving..." } else { "Save" }
+                                if saving() {
+                                    "Saving..."
+                                } else {
+                                    "Save"
+                                }
                             }
                         }
                     }
@@ -383,11 +413,17 @@ pub fn Profile(npub: String) -> Element {
             }
 
             div { class: "flex items-center justify-between mb-3",
-                h2 { class: "text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide", "Notes" }
+                h2 { class: "text-sm font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wide",
+                    "Notes"
+                }
                 button {
                     class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     onclick: move |_| load(pubkey_for_refresh.clone()),
-                    if loading_feed() { "Refreshing..." } else { "Refresh" }
+                    if loading_feed() {
+                        "Refreshing..."
+                    } else {
+                        "Refresh"
+                    }
                 }
             }
 

@@ -108,7 +108,9 @@ pub fn QuizUpload() -> Element {
 
     rsx! {
         div { class: "max-w-3xl mx-auto px-4 py-8",
-            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1", "Upload a quiz article" }
+            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1",
+                "Upload a quiz article"
+            }
             p { class: "text-sm text-gray-500 dark:text-gray-400 mb-6",
                 "Choose or paste a quiz TOML file. It is published to Nostr as a kind-30011 TOML event plus a NIP-23 article that references it. Anyone can then open and play it — no account needed to play."
             }
@@ -128,19 +130,23 @@ pub fn QuizUpload() -> Element {
                                     return;
                                 };
                                 if file.size() > MAX_TOML_BYTES as u64 {
-                                    file_status.set(Some(format!(
-                                        "'{}' is {} bytes — over the 256 KB limit.",
-                                        file.name(),
-                                        file.size()
-                                    )));
+                                    file_status
+                                        .set(
+                                            Some(
+                                                format!(
+                                                    "'{}' is {} bytes — over the 256 KB limit.",
+                                                    file.name(),
+                                                    file.size(),
+                                                ),
+                                            ),
+                                        );
                                     return;
                                 }
                                 match file.read_string().await {
                                     Ok(text) => toml_text.set(text),
-                                    Err(_) => file_status.set(Some(format!(
-                                        "Couldn't read '{}'.",
-                                        file.name()
-                                    ))),
+                                    Err(_) => {
+                                        file_status.set(Some(format!("Couldn't read '{}'.", file.name())))
+                                    }
                                 }
                             });
                         },

@@ -14,16 +14,16 @@ pub fn Blog(
     rsx! {
         document::Link { rel: "stylesheet", href: asset!("/assets/blog.css") }
 
-        div {
-            id: "blog",
+        div { id: "blog",
 
             // Content
             h1 { "This is blog #{id}!" }
-            p { "In blog #{id}, we show how the Dioxus router works and how URL parameters can be passed as props to our route components." }
+            p {
+                "In blog #{id}, we show how the Dioxus router works and how URL parameters can be passed as props to our route components."
+            }
 
             // Navigation links
-            div {
-                class: "blog-nav",
+            div { class: "blog-nav",
                 if let Some(path) = prev_path {
                     Link { to: path, "Previous" }
                 }

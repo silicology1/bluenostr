@@ -39,7 +39,9 @@ pub fn Login() -> Element {
         }
     });
     if session().is_some() || has_locked_session(session, encrypted_blob) {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
     let handle_connect = use_callback(move |keys: Keys| {
         let pass = passphrase();
@@ -109,25 +111,44 @@ pub fn Login() -> Element {
                     div { class: "w-14 h-14 rounded-full bg-purple-600 flex items-center justify-center text-2xl font-bold mb-3 text-white",
                         "N"
                     }
-                    h1 { class: "text-2xl font-semibold text-gray-900 dark:text-gray-100", {APP_NAME} }
-                    p { class: "text-gray-500 dark:text-gray-400 text-sm mt-1", "Health and Wellness Nostr Client" }
+                    h1 { class: "text-2xl font-semibold text-gray-900 dark:text-gray-100",
+                        {APP_NAME}
+                    }
+                    p { class: "text-gray-500 dark:text-gray-400 text-sm mt-1",
+                        "Health and Wellness Nostr Client"
+                    }
                 }
 
                 div { class: "flex mb-6 bg-gray-100 dark:bg-gray-800 rounded-lg p-1",
                     button {
                         class: format!(
                             "flex-1 py-2 rounded-md text-sm font-medium transition-colors {}",
-                            if mode() == "login" { "bg-purple-600 text-white" } else { "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" }
+                            if mode() == "login" {
+                                "bg-purple-600 text-white"
+                            } else {
+                                "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                            },
                         ),
-                        onclick: move |_| { mode.set("login".to_string()); error_msg.set(None); },
+                        onclick: move |_| {
+                            mode.set("login".to_string());
+                            error_msg.set(None);
+                        },
                         "Log In"
                     }
                     button {
                         class: format!(
                             "flex-1 py-2 rounded-md text-sm font-medium transition-colors {}",
-                            if mode() == "create" { "bg-purple-600 text-white" } else { "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" }
+                            if mode() == "create" {
+                                "bg-purple-600 text-white"
+                            } else {
+                                "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+                            },
                         ),
-                        onclick: move |_| { mode.set("create".to_string()); error_msg.set(None); new_keys_preview.set(None); },
+                        onclick: move |_| {
+                            mode.set("create".to_string());
+                            error_msg.set(None);
+                            new_keys_preview.set(None);
+                        },
                         "Create Account"
                     }
                 }
@@ -141,7 +162,9 @@ pub fn Login() -> Element {
                 if mode() == "login" {
                     div { class: "space-y-4",
                         div {
-                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1", "Private key" }
+                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1",
+                                "Private key"
+                            }
                             input {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 r#type: "password",
@@ -151,7 +174,9 @@ pub fn Login() -> Element {
                             }
                         }
                         div {
-                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1", "Choose a passphrase" }
+                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1",
+                                "Choose a passphrase"
+                            }
                             input {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 r#type: "password",
@@ -161,7 +186,9 @@ pub fn Login() -> Element {
                             }
                         }
                         div {
-                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1", "Confirm passphrase" }
+                            label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1",
+                                "Confirm passphrase"
+                            }
                             input {
                                 class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                 r#type: "password",
@@ -180,10 +207,16 @@ pub fn Login() -> Element {
                                 }
                                 match Keys::parse(&input) {
                                     Ok(keys) => handle_connect(keys),
-                                    Err(e) => error_msg.set(Some(format!("That doesn't look like a valid key: {e}"))),
+                                    Err(e) => {
+                                        error_msg.set(Some(format!("That doesn't look like a valid key: {e}")))
+                                    }
                                 }
                             },
-                            if loading() { "Securing session..." } else { "Log In" }
+                            if loading() {
+                                "Securing session..."
+                            } else {
+                                "Log In"
+                            }
                         }
                         p { class: "text-xs text-gray-400 dark:text-gray-500 text-center",
                             "Your key is encrypted with this passphrase before it's ever stored. Forget the passphrase and there's no recovery — same as losing the key itself."
@@ -194,7 +227,9 @@ pub fn Login() -> Element {
                         if let Some(keys) = new_keys_preview() {
                             div { class: "space-y-3",
                                 div { class: "bg-gray-50 dark:bg-gray-800 rounded-lg p-3",
-                                    p { class: "text-xs text-gray-500 dark:text-gray-400 mb-1", "Public key (npub) — share this" }
+                                    p { class: "text-xs text-gray-500 dark:text-gray-400 mb-1",
+                                        "Public key (npub) — share this"
+                                    }
                                     p { class: "text-xs break-all text-green-600 dark:text-green-400 font-mono mb-2",
                                         "{keys.public_key().to_bech32().unwrap_or_default()}"
                                     }
@@ -204,11 +239,17 @@ pub fn Login() -> Element {
                                             let npub = keys.public_key().to_bech32().unwrap_or_default();
                                             move |_| copy_to_clipboard(npub.clone(), copied_pub)
                                         },
-                                        if copied_pub() { "Copied!" } else { "Copy public key" }
+                                        if copied_pub() {
+                                            "Copied!"
+                                        } else {
+                                            "Copy public key"
+                                        }
                                     }
                                 }
                                 div { class: "bg-gray-50 dark:bg-gray-800 rounded-lg p-3 border border-yellow-300 dark:border-yellow-800",
-                                    p { class: "text-xs text-gray-500 dark:text-gray-400 mb-1", "Private key (nsec) — keep this secret and save it now" }
+                                    p { class: "text-xs text-gray-500 dark:text-gray-400 mb-1",
+                                        "Private key (nsec) — keep this secret and save it now"
+                                    }
                                     p { class: "text-xs break-all text-yellow-600 dark:text-yellow-400 font-mono mb-2",
                                         "{keys.secret_key().to_bech32().unwrap_or_default()}"
                                     }
@@ -218,11 +259,17 @@ pub fn Login() -> Element {
                                             let nsec = keys.secret_key().to_bech32().unwrap_or_default();
                                             move |_| copy_to_clipboard(nsec.clone(), copied_priv)
                                         },
-                                        if copied_priv() { "Copied!" } else { "Copy private key" }
+                                        if copied_priv() {
+                                            "Copied!"
+                                        } else {
+                                            "Copy private key"
+                                        }
                                     }
                                 }
                                 div {
-                                    label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1", "Choose a passphrase" }
+                                    label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1",
+                                        "Choose a passphrase"
+                                    }
                                     input {
                                         class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                         r#type: "password",
@@ -232,7 +279,9 @@ pub fn Login() -> Element {
                                     }
                                 }
                                 div {
-                                    label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1", "Confirm passphrase" }
+                                    label { class: "block text-sm text-gray-500 dark:text-gray-400 mb-1",
+                                        "Confirm passphrase"
+                                    }
                                     input {
                                         class: "w-full bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-purple-600",
                                         r#type: "password",
@@ -247,7 +296,11 @@ pub fn Login() -> Element {
                                         let keys_clone = keys.clone();
                                         handle_connect(keys_clone)
                                     },
-                                    if loading() { "Connecting..." } else { "I've saved it — Continue" }
+                                    if loading() {
+                                        "Connecting..."
+                                    } else {
+                                        "I've saved it — Continue"
+                                    }
                                 }
                                 p { class: "text-xs text-gray-400 dark:text-gray-500 text-center",
                                     "This passphrase encrypts your key before it's stored on this device. Forget it and there's no recovery — same as losing the key itself."

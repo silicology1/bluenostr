@@ -35,7 +35,9 @@ pub fn Following() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let mut notes: Signal<Vec<NoteItem>> = use_signal(Vec::new);
@@ -143,13 +145,21 @@ pub fn Following() -> Element {
 
             div { class: "flex items-center justify-between mb-6",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Following" }
-                    p { class: "text-xs text-gray-500 dark:text-gray-500 mt-0.5", "{follow_count()} people followed" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "Following"
+                    }
+                    p { class: "text-xs text-gray-500 dark:text-gray-500 mt-0.5",
+                        "{follow_count()} people followed"
+                    }
                 }
                 button {
                     class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     onclick: move |_| fetch_notes(),
-                    if loading_feed() { "Refreshing..." } else { "Refresh" }
+                    if loading_feed() {
+                        "Refreshing..."
+                    } else {
+                        "Refresh"
+                    }
                 }
             }
 
@@ -162,11 +172,19 @@ pub fn Following() -> Element {
             div { class: "space-y-3 pb-8",
                 if follow_count() == 0 && !loading_feed() {
                     div { class: "text-center py-12",
-                        p { class: "text-sm text-gray-500 dark:text-gray-500 mb-2", "You're not following anyone yet." }
-                        Link { to: "/public", class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300", "Browse the public feed to find people to follow →" }
+                        p { class: "text-sm text-gray-500 dark:text-gray-500 mb-2",
+                            "You're not following anyone yet."
+                        }
+                        Link {
+                            to: "/public",
+                            class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
+                            "Browse the public feed to find people to follow →"
+                        }
                     }
                 } else if notes().is_empty() && !loading_feed() {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500", "No notes from people you follow yet." }
+                    p { class: "text-sm text-gray-500 dark:text-gray-500",
+                        "No notes from people you follow yet."
+                    }
                 }
                 for note in notes() {
                     NoteCard {

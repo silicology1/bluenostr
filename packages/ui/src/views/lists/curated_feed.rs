@@ -29,7 +29,9 @@ pub fn CuratedFeedPage(creator_npub: String, keyword: String) -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let session = use_resource(move || {
@@ -174,18 +176,22 @@ pub fn CuratedFeedPage(creator_npub: String, keyword: String) -> Element {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "mb-6 flex items-start justify-between gap-3",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "#{keyword}" }
-                    p { class: "text-sm text-gray-500 dark:text-gray-400", "Curated feed · {member_count()} approved accounts" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "#{keyword}"
+                    }
+                    p { class: "text-sm text-gray-500 dark:text-gray-400",
+                        "Curated feed · {member_count()} approved accounts"
+                    }
                 }
                 button {
-                    class: if already_saved() {
-                        "text-sm text-purple-600 dark:text-purple-400 font-medium flex-shrink-0"
-                    } else {
-                        "text-sm text-purple-600 dark:text-purple-400 hover:underline flex-shrink-0"
-                    },
+                    class: if already_saved() { "text-sm text-purple-600 dark:text-purple-400 font-medium flex-shrink-0" } else { "text-sm text-purple-600 dark:text-purple-400 hover:underline flex-shrink-0" },
                     disabled: already_saved(),
                     onclick: save_feed,
-                    if already_saved() { "✓ Saved to My Feeds" } else { "+ Save this feed" }
+                    if already_saved() {
+                        "✓ Saved to My Feeds"
+                    } else {
+                        "+ Save this feed"
+                    }
                 }
             }
 
@@ -203,7 +209,9 @@ pub fn CuratedFeedPage(creator_npub: String, keyword: String) -> Element {
 
             div { class: "space-y-3 pb-4",
                 if notes().is_empty() && !loading() {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500", "No posts from this list's approved accounts yet." }
+                    p { class: "text-sm text-gray-500 dark:text-gray-500",
+                        "No posts from this list's approved accounts yet."
+                    }
                 }
                 for note in notes() {
                     NoteCard {
@@ -229,11 +237,17 @@ pub fn CuratedFeedPage(creator_npub: String, keyword: String) -> Element {
                         class: "text-sm text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300 disabled:opacity-50",
                         disabled: loading(),
                         onclick: move |_| load_page(false),
-                        if loading() { "Loading..." } else { "Load more" }
+                        if loading() {
+                            "Loading..."
+                        } else {
+                            "Load more"
+                        }
                     }
                 }
             } else if loading() && notes().is_empty() {
-                p { class: "text-sm text-gray-500 dark:text-gray-500 text-center", "Loading..." }
+                p { class: "text-sm text-gray-500 dark:text-gray-500 text-center",
+                    "Loading..."
+                }
             }
         }
     }

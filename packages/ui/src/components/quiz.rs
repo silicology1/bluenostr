@@ -71,7 +71,9 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
             if let Some(intro) = introduction {
                 Markdown { source: intro }
             }
-            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3", "{question_text}" }
+            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
+                "{question_text}"
+            }
             if is_multiple && !is_submitted {
                 p { class: "text-xs text-gray-500 dark:text-gray-400 mb-2", "Select all that apply." }
             }
@@ -115,7 +117,13 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                                     }
                                 },
                                 if is_multiple {
-                                    span { class: "font-semibold mr-2", if chosen { "☑" } else { "☐" } }
+                                    span { class: "font-semibold mr-2",
+                                        if chosen {
+                                            "☑"
+                                        } else {
+                                            "☐"
+                                        }
+                                    }
                                 } else {
                                     span { class: "font-semibold mr-2", "{letter}." }
                                 }
@@ -135,15 +143,15 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                         disabled: selected().is_empty(),
                         onclick: submit,
-                        if is_multiple { "Submit answers" } else { "Submit answer" }
+                        if is_multiple {
+                            "Submit answers"
+                        } else {
+                            "Submit answer"
+                        }
                     }
                 }
             } else {
-                div { class: if was_correct {
-                        "mt-3 text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-900 rounded-lg p-3"
-                    } else {
-                        "mt-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3"
-                    },
+                div { class: if was_correct { "mt-3 text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-900 rounded-lg p-3" } else { "mt-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3" },
                     if was_correct {
                         "✓ Correct!"
                     } else if is_multiple {
@@ -167,7 +175,9 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
 pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) -> Element {
     rsx! {
         div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
-            h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2", "{quiz.title}" }
+            h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
+                "{quiz.title}"
+            }
             for question in quiz.questions.clone() {
                 QuizQuestion {
                     key: "{question.id}",
@@ -195,24 +205,41 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
     rsx! {
         div {
             div { class: "mb-8",
-                h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2", "{meta.title}" }
+                h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2",
+                    "{meta.title}"
+                }
                 div { class: "flex gap-1.5 flex-wrap text-xs",
-                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{meta.subject}" }
-                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{meta.level}" }
-                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full", "{meta.language}" }
-                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full", "by {meta.author}" }
+                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",
+                        "{meta.subject}"
+                    }
+                    span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",
+                        "{meta.level}"
+                    }
+                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full",
+                        "{meta.language}"
+                    }
+                    span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full",
+                        "by {meta.author}"
+                    }
                 }
             }
 
             for section in article.sections.clone() {
                 div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
-                    h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2", "{section.title}" }
+                    h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
+                        "{section.title}"
+                    }
                     Markdown { source: section.markdown }
                 }
             }
 
             for quiz in article.quizzes.clone() {
-                QuizBlock { key: "{quiz.id}", quiz, correct, answered }
+                QuizBlock {
+                    key: "{quiz.id}",
+                    quiz,
+                    correct,
+                    answered,
+                }
             }
 
             if total > 0 {
@@ -225,9 +252,13 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                                     "You scored {correct()} out of {total} ({pct}%)"
                                 }
                                 p { class: "text-sm text-purple-700 dark:text-purple-300 mt-1",
-                                    if pct == 100 { "Perfect score — excellent work!" }
-                                    else if pct >= 50 { "Good effort — review the explanations above for the ones you missed." }
-                                    else { "Keep studying the sections above and try again." }
+                                    if pct == 100 {
+                                        "Perfect score — excellent work!"
+                                    } else if pct >= 60 {
+                                        "Good effort — review the explanations above for the ones you missed."
+                                    } else {
+                                        "Keep studying the sections above and try again."
+                                    }
                                 }
                             }
                         }

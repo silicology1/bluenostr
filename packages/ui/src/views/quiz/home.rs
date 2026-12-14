@@ -112,14 +112,18 @@ pub fn QuizHome() -> Element {
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
             div { class: "mb-6",
-                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1", "Quizzes" }
+                h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1",
+                    "Quizzes"
+                }
                 p { class: "text-sm text-gray-500 dark:text-gray-400",
                     "Open any quiz by link, or pick from the ones you have published. Playing a quiz never requires an account."
                 }
             }
 
             div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-4 mb-6",
-                h2 { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-2", "Open a quiz" }
+                h2 { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-2",
+                    "Open a quiz"
+                }
                 p { class: "text-xs text-gray-500 dark:text-gray-400 mb-3",
                     "Paste a link like /quiz/npub1…/newtons-laws, or enter the author's npub and the quiz slug."
                 }
@@ -137,10 +141,8 @@ pub fn QuizHome() -> Element {
                         oninput: move |e| slug_input.set(e.value()),
                     }
                 }
-                if !npub_input().trim().is_empty()
-                    && !slug_input().trim().is_empty()
-                    && parse_quiz_ref(&npub_input(), &slug_input()).is_some()
-                    && !open_valid
+                if !npub_input().trim().is_empty() && !slug_input().trim().is_empty()
+                    && parse_quiz_ref(&npub_input(), &slug_input()).is_some() && !open_valid
                 {
                     p { class: "mt-2 text-xs text-red-600 dark:text-red-400",
                         "That npub doesn't look valid — it should start with npub1."
@@ -162,7 +164,9 @@ pub fn QuizHome() -> Element {
 
             if let Some(npub) = my_npub {
                 div {
-                    h2 { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3", "My quizzes" }
+                    h2 { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
+                        "My quizzes"
+                    }
                     if let Some(msg) = error() {
                         div { class: "mb-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3",
                             "{msg} "
@@ -198,16 +202,24 @@ pub fn QuizHome() -> Element {
                                         class: "block bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl p-4 hover:border-purple-300 dark:hover:border-purple-800 transition-colors",
                                         div { class: "flex items-center justify-between gap-3",
                                             div { class: "min-w-0",
-                                                p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate", "{quiz.title}" }
-                                                p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "{quiz.slug}" }
+                                                p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 truncate",
+                                                    "{quiz.title}"
+                                                }
+                                                p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                                                    "{quiz.slug}"
+                                                }
                                             }
                                             span { class: "ml-auto text-xs text-gray-400 dark:text-gray-500 flex-shrink-0 whitespace-nowrap",
                                                 "{time_ago(quiz.created_at)}"
                                             }
                                         }
                                         div { class: "flex gap-1.5 flex-wrap mt-2 text-xs",
-                                            span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{quiz.subject}" }
-                                            span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full", "{quiz.level}" }
+                                            span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",
+                                                "{quiz.subject}"
+                                            }
+                                            span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",
+                                                "{quiz.level}"
+                                            }
                                         }
                                     }
                                 }

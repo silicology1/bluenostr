@@ -44,7 +44,9 @@ pub fn MyListHome() -> Element {
 
     rsx! {
         div { class: "max-w-md mx-auto px-4 py-12",
-            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2", "Create or edit a list" }
+            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2",
+                "Create or edit a list"
+            }
             p { class: "text-sm text-gray-500 dark:text-gray-400 mb-4",
                 "Enter a keyword, like \"mentalhealth\". This creates a list under your own account — "
                 "anyone can then follow the curated #keyword feed for your list."
@@ -82,7 +84,9 @@ pub fn MyListEditor(keyword: String) -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let my_npub = session_data()
@@ -179,11 +183,15 @@ pub fn MyListEditor(keyword: String) -> Element {
 
     rsx! {
         div { class: "max-w-2xl mx-auto px-4 py-8",
-            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1", "Your list: #{keyword}" }
+            h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100 mb-1",
+                "Your list: #{keyword}"
+            }
             p { class: "text-sm text-gray-500 dark:text-gray-400 mb-1",
                 "Only accounts below appear on the public #{keyword} feed for your list. Changes take effect once you save."
             }
-            Link { to: format!("/list/{my_npub}/{share_keyword}"), class: "text-sm text-purple-600 dark:text-purple-400 hover:underline",
+            Link {
+                to: format!("/list/{my_npub}/{share_keyword}"),
+                class: "text-sm text-purple-600 dark:text-purple-400 hover:underline",
                 "View the public feed →"
             }
 
@@ -218,7 +226,11 @@ pub fn MyListEditor(keyword: String) -> Element {
                     class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
                     disabled: saving(),
                     onclick: save_list,
-                    if saving() { "Saving..." } else { "Save list" }
+                    if saving() {
+                        "Saving..."
+                    } else {
+                        "Save list"
+                    }
                 }
             }
 
@@ -240,7 +252,9 @@ pub fn MyListEditor(keyword: String) -> Element {
                                         .unwrap_or_else(|| shorten(&npub))
                                 }
                             }
-                            p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate", "{shorten(&npub)}" }
+                            p { class: "text-xs text-gray-500 dark:text-gray-500 font-mono truncate",
+                                "{shorten(&npub)}"
+                            }
                         }
                         button {
                             class: "text-xs text-red-600 dark:text-red-400 hover:text-red-500 dark:hover:text-red-300 font-medium flex-shrink-0 ml-3",

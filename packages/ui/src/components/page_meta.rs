@@ -19,8 +19,7 @@ pub fn PageMeta(
     #[props(default)] image: Option<String>,
     #[props(default = "website".to_string())] og_type: String,
 ) -> Element {
-    let image =
-        image.unwrap_or_else(|| "https://symbiosky-nostr.vercel.app/og-image.jpg".to_string());
+    let image = image.unwrap_or_else(|| "https://bluenostr.vercel.app/og-image.jpg".to_string());
 
     rsx! {
         document::Title { "{title}" }

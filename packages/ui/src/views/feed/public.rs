@@ -5,11 +5,11 @@ use nostr_sdk::prelude::*;
 use std::collections::HashSet;
 use std::time::Duration;
 
+use crate::components::NoteCard;
 use api::hooks::{
     fetch_bookmarks, fetch_contact_list_for, fetch_following, publish_bookmarks,
     publish_contact_list, use_encrypted_blob, use_session, Session, SessionHandle,
 };
-use crate::components::NoteCard;
 
 #[derive(Clone, PartialEq)]
 struct NoteItem {
@@ -34,7 +34,9 @@ pub fn Public() -> Element {
     });
 
     if session_data().is_none() {
-        return rsx! { div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." } };
+        return rsx! {
+            div { class: "text-gray-500 dark:text-gray-400 text-center py-8", "Redirecting..." }
+        };
     }
 
     let mut notes: Signal<Vec<NoteItem>> = use_signal(Vec::new);
@@ -165,13 +167,21 @@ pub fn Public() -> Element {
 
             div { class: "flex items-center justify-between mb-6",
                 div {
-                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100", "Public Feed" }
-                    p { class: "text-xs text-gray-500 dark:text-gray-500 mt-0.5", "Recent notes from everyone" }
+                    h1 { class: "text-xl font-semibold text-gray-900 dark:text-gray-100",
+                        "Public Feed"
+                    }
+                    p { class: "text-xs text-gray-500 dark:text-gray-500 mt-0.5",
+                        "Recent notes from everyone"
+                    }
                 }
                 button {
                     class: "text-xs text-purple-600 dark:text-purple-400 hover:text-purple-500 dark:hover:text-purple-300",
                     onclick: move |_| fetch_notes(),
-                    if loading_feed() { "Refreshing..." } else { "Refresh" }
+                    if loading_feed() {
+                        "Refreshing..."
+                    } else {
+                        "Refresh"
+                    }
                 }
             }
 
@@ -183,7 +193,9 @@ pub fn Public() -> Element {
 
             div { class: "space-y-3 pb-8",
                 if notes().is_empty() && !loading_feed() {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500", "No public notes found yet." }
+                    p { class: "text-sm text-gray-500 dark:text-gray-500",
+                        "No public notes found yet."
+                    }
                 }
                 for note in notes() {
                     div { key: "{note.id}",
@@ -207,14 +219,16 @@ pub fn Public() -> Element {
                                 rsx! {
                                     div { class: "flex justify-end -mt-2 mb-1",
                                         button {
-                                            class: if is_following {
-                                                "text-xs px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50"
-                                            } else {
-                                                "text-xs px-2.5 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50"
-                                            },
+                                            class: if is_following { "text-xs px-2.5 py-1 rounded-full border border-gray-300 dark:border-gray-700 text-gray-600 dark:text-gray-300 hover:border-red-300 hover:text-red-500 dark:hover:border-red-800 dark:hover:text-red-400 transition-colors disabled:opacity-50" } else { "text-xs px-2.5 py-1 rounded-full bg-purple-600 hover:bg-purple-500 text-white transition-colors disabled:opacity-50" },
                                             disabled: is_busy,
                                             onclick: move |_| toggle_follow(author_hex.clone()),
-                                            if is_busy { "..." } else if is_following { "Following" } else { "Follow" }
+                                            if is_busy {
+                                                "..."
+                                            } else if is_following {
+                                                "Following"
+                                            } else {
+                                                "Follow"
+                                            }
                                         }
                                     }
                                 }
