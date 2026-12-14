@@ -1,7 +1,8 @@
 # Quiz articles: TOML notes + quizzes on Nostr
 
 BlueNostr supports interactive study articles authored as a single TOML
-file: Markdown note sections plus single-choice quizzes. Uploading one
+file: Markdown note sections plus single- and multiple-choice quizzes.
+Uploading one
 publishes it to Nostr in two events; anyone — **no account needed** — can
 then open, read, and play it. Logging in is only required to publish.
 
@@ -108,6 +109,24 @@ options = [
 answer = 1
 introduction = """Short markdown introduction at top of quiz"""
 explanation = """This is Newton's first law of motion written in markdown"""
+
+[[quizzes]]
+id = "quiz-2"
+title = "Forces Around You"
+type = "multiple_choice"
+
+[[quizzes.questions]]
+id = "q2"
+question = "Which of the following are forces?"
+options = [
+    "Gravity",
+    "Temperature",
+    "Friction",
+    "Colour"
+]
+answer = [0, 2]
+introduction = """**Select all that apply.**"""
+explanation = """Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force."""
 ```
 
 ### `[article]`
@@ -135,10 +154,10 @@ explanation = """This is Newton's first law of motion written in markdown"""
 |---|---|---|
 | `id` | yes | Unique per article (quiz ids); unique per quiz (question ids) |
 | `title` (quiz) | yes | Quiz heading |
-| `type` (quiz) | yes | Only `single_choice` is supported |
+| `type` (quiz) | yes | `single_choice` (one correct) or `multiple_choice` (more than one correct) |
 | `question` | yes | Question text |
 | `options` | yes | At least 2 |
-| `answer` | yes | 0-based index into `options` of the correct answer |
+| `answer` | yes | `single_choice`: one 0-based index (`answer = 1`). `multiple_choice`: list of 0-based indexes (`answer = [0, 2]`) — every listed option is correct |
 | `introduction` | no | Short Markdown shown above the question |
 | `explanation` | no | Markdown shown after submitting |
 
@@ -151,15 +170,23 @@ Parsing fails (with one error per line, shown inline in the upload UI) if:
   match `[a-z0-9][a-z0-9-]*`;
 - there are no sections and no quizzes; a section has an empty title/markdown;
 - quiz/question ids are duplicated or empty; a quiz has no questions;
-- `type` is not `single_choice`; a question has fewer than 2 options;
-- `answer` is out of range for `options`.
+- `type` is neither `single_choice` nor `multiple_choice`; a question has
+  fewer than 2 options;
+- `answer` doesn't match the type: `single_choice` needs one index,
+  `multiple_choice` needs a list (`answer = [0, 2]`);
+- `answer` is empty, lists an index twice, or is out of range for `options`.
 
 ## Playing a quiz
 
-- Options are **shuffled on every load**; the correct answer is tracked
-  through the shuffle.
-- Pick an answer and submit: the choice **locks**, the correct option turns
-  green (a wrong pick red), and the explanation (if any) appears.
+- Options are **shuffled on every load**; correct answers are tracked
+  through the shuffle (all of them, for `multiple_choice`).
+- `single_choice`: pick one option (radio-style) and submit.
+  `multiple_choice`: options are checkboxes — toggle any number
+  ("Select all that apply") and submit.
+- Submitting **locks** the choice: correct picks turn green, wrong picks
+  red, and correct answers you missed are highlighted with a dashed green
+  outline; the explanation (if any) appears. Scoring is exact-match — the
+  selected set must equal the set of correct options.
 - A progress line and final **score summary** (`You scored X out of Y`)
   appear across all quizzes in the article. Scores are not stored or posted.
 
@@ -211,7 +238,6 @@ same slug (same author) updates the article at the same
 
 ## Limitations
 
-- Only `single_choice` questions for now.
 - The `/quizzes` library lists only your own published quizzes; other
   authors' quizzes are reached via shared `/quiz/<npub>/<slug>` links or
   the *Open a quiz* form (no global discovery feed).

@@ -82,13 +82,50 @@ pub struct Quiz {
     pub questions: Vec<Question>,
 }
 
+/// Correct-answer specification for a question.
+///
+/// TOML accepts either a scalar (`answer = 1`, for `single_choice`) or a
+/// list (`answer = [0, 2]`, for `multiple_choice` with more than one
+/// correct option).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(untagged)]
+pub enum Answer {
+    Single(usize),
+    Multiple(Vec<usize>),
+}
+
+impl Answer {
+    /// Whether this question has more than one correct option.
+    pub fn is_multiple(&self) -> bool {
+        matches!(self, Answer::Multiple(_))
+    }
+
+    /// Whether `index` (pre-shuffle position in `options`) is correct.
+    pub fn contains(&self, index: usize) -> bool {
+        match self {
+            Answer::Single(i) => *i == index,
+            Answer::Multiple(v) => v.contains(&index),
+        }
+    }
+
+    /// All correct option indexes (pre-shuffle).
+    pub fn correct_indexes(&self) -> Vec<usize> {
+        match self {
+            Answer::Single(i) => vec![*i],
+            Answer::Multiple(v) => v.clone(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Question {
     pub id: String,
     pub question: String,
     pub options: Vec<String>,
-    /// Index into `options` of the correct answer (0-based, pre-shuffle).
-    pub answer: usize,
+    /// Correct option(s): 0-based index (`answer = 1`) for
+    /// `single_choice`, or index list (`answer = [0, 2]`) for
+    /// `multiple_choice`.
+    pub answer: Answer,
     #[serde(default)]
     pub introduction: Option<String>,
     #[serde(default)]
@@ -165,9 +202,11 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
         } else if !quiz_ids.insert(quiz.id.as_str()) {
             errors.push(format!("Duplicate quiz id '{}'.", quiz.id));
         }
-        if quiz.quiz_type != "single_choice" {
+        let is_single_choice = quiz.quiz_type == "single_choice";
+        let is_multiple_choice = quiz.quiz_type == "multiple_choice";
+        if !is_single_choice && !is_multiple_choice {
             errors.push(format!(
-                "{label}: unsupported type '{}' (only \"single_choice\" is supported).",
+                "{label}: unsupported type '{}' (supported: \"single_choice\", \"multiple_choice\").",
                 quiz.quiz_type
             ));
         }
@@ -191,12 +230,52 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
                     question.options.len()
                 ));
             }
-            if question.answer >= question.options.len() {
-                errors.push(format!(
-                    "{qlabel}: answer index {} is out of range for {} options.",
-                    question.answer,
-                    question.options.len()
-                ));
+            // The answer shape must match the quiz type: single_choice
+            // takes one index, multiple_choice takes a list of indexes.
+            match (&question.answer, is_single_choice, is_multiple_choice) {
+                (Answer::Multiple(_), true, _) => errors.push(format!(
+                    "{qlabel}: type single_choice needs a single answer index, e.g. answer = 1."
+                )),
+                (Answer::Single(_), _, true) => errors.push(format!(
+                    "{qlabel}: type multiple_choice needs answer as a list, e.g. answer = [0, 2]."
+                )),
+                _ => {}
+            }
+            match &question.answer {
+                Answer::Single(index) => {
+                    if *index >= question.options.len() {
+                        errors.push(format!(
+                            "{qlabel}: answer index {} is out of range for {} options.",
+                            index,
+                            question.options.len()
+                        ));
+                    }
+                }
+                Answer::Multiple(indexes) => {
+                    if indexes.is_empty() {
+                        errors.push(format!(
+                            "{qlabel}: answer must list at least one correct option, e.g. answer = [0, 2]."
+                        ));
+                    }
+                    let mut seen: HashSet<usize> = HashSet::new();
+                    let mut reported_out_of_range = false;
+                    for index in indexes {
+                        if *index >= question.options.len() && !reported_out_of_range {
+                            errors.push(format!(
+                                "{qlabel}: answer index {} is out of range for {} options.",
+                                index,
+                                question.options.len()
+                            ));
+                            reported_out_of_range = true;
+                        }
+                        if !seen.insert(*index) {
+                            errors.push(format!(
+                                "{qlabel}: answer index {} is listed more than once.",
+                                index
+                            ));
+                        }
+                    }
+                }
             }
         }
     }
@@ -244,13 +323,14 @@ pub fn render_markdown(markdown: &str) -> String {
 }
 
 /// Returns the question's options in random display order, each paired with
-/// whether it is the correct answer. Exactly one entry is correct.
+/// whether it is a correct answer (one for `single_choice`, one or more for
+/// `multiple_choice`).
 pub fn shuffled_options(question: &Question) -> Vec<(String, bool)> {
     let mut options: Vec<(String, bool)> = question
         .options
         .iter()
         .enumerate()
-        .map(|(i, text)| (text.clone(), i == question.answer))
+        .map(|(i, text)| (text.clone(), question.answer.contains(i)))
         .collect();
     options.shuffle(&mut rand::thread_rng());
     options
@@ -503,6 +583,24 @@ options = [
 answer = 1
 introduction = """Short markdown introduction at top of quiz"""
 explanation = """This is Newton's first law of motion written in markdown"""
+
+[[quizzes]]
+id = "quiz-2"
+title = "Forces Around You"
+type = "multiple_choice"
+
+[[quizzes.questions]]
+id = "q2"
+question = "Which of the following are forces?"
+options = [
+    "Gravity",
+    "Temperature",
+    "Friction",
+    "Colour"
+]
+answer = [0, 2]
+introduction = """**Select all that apply.**"""
+explanation = """Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force."""
 "#;
 
     #[test]
@@ -510,10 +608,28 @@ explanation = """This is Newton's first law of motion written in markdown"""
         let article = parse_quiz_toml(SAMPLE).expect("sample should parse");
         assert_eq!(article.article.slug, "newtons-laws");
         assert_eq!(article.sections.len(), 2);
-        assert_eq!(article.quizzes.len(), 1);
-        assert_eq!(article.question_count(), 1);
+        assert_eq!(article.quizzes.len(), 2);
+        assert_eq!(article.question_count(), 2);
         let q = &article.quizzes[0].questions[0];
-        assert_eq!(q.options[q.answer], "It maintains its state of motion");
+        assert_eq!(q.answer, Answer::Single(1));
+        assert_eq!(
+            q.options[q.answer.correct_indexes()[0]],
+            "It maintains its state of motion"
+        );
+    }
+
+    #[test]
+    fn parses_multiple_choice_question() {
+        let article = parse_quiz_toml(SAMPLE).expect("sample should parse");
+        let quiz = &article.quizzes[1];
+        assert_eq!(quiz.quiz_type, "multiple_choice");
+        let q = &quiz.questions[0];
+        assert_eq!(q.answer, Answer::Multiple(vec![0, 2]));
+        assert!(q.answer.is_multiple());
+        assert!(q.answer.contains(0));
+        assert!(q.answer.contains(2));
+        assert!(!q.answer.contains(1));
+        assert_eq!(q.answer.correct_indexes(), vec![0, 2]);
     }
 
     #[test]
@@ -525,8 +641,9 @@ explanation = """This is Newton's first law of motion written in markdown"""
 
     #[test]
     fn rejects_duplicate_question_ids() {
+        // Appends to the last quiz in SAMPLE (quiz-2, question q2).
         let bad = format!(
-            "{SAMPLE}\n[[quizzes.questions]]\nid = \"q1\"\nquestion = \"Again?\"\noptions = [\"a\", \"b\"]\nanswer = 0\n"
+            "{SAMPLE}\n[[quizzes.questions]]\nid = \"q2\"\nquestion = \"Again?\"\noptions = [\"a\", \"b\"]\nanswer = [0]\n"
         );
         let err = parse_quiz_toml(&bad).expect_err("must reject");
         assert!(err.contains("duplicate question id"), "got: {err}");
@@ -544,9 +661,47 @@ explanation = """This is Newton's first law of motion written in markdown"""
 
     #[test]
     fn rejects_unsupported_quiz_type() {
-        let bad = SAMPLE.replace("single_choice", "multiple_choice");
+        let bad = SAMPLE.replace("single_choice", "essay");
         let err = parse_quiz_toml(&bad).expect_err("must reject");
         assert!(err.contains("unsupported type"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_multiple_with_duplicate_index() {
+        let bad = SAMPLE.replace("answer = [0, 2]", "answer = [0, 0]");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("more than once"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_multiple_with_empty_list() {
+        let bad = SAMPLE.replace("answer = [0, 2]", "answer = []");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("at least one correct option"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_multiple_with_out_of_range_index() {
+        let bad = SAMPLE.replace("answer = [0, 2]", "answer = [0, 9]");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("out of range"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_single_choice_with_list_answer() {
+        let bad = SAMPLE.replace("answer = 1\n", "answer = [0, 2]\n");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("single_choice needs a single"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_multiple_choice_with_scalar_answer() {
+        let bad = SAMPLE.replace("answer = [0, 2]", "answer = 0");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(
+            err.contains("multiple_choice needs answer as a list"),
+            "got: {err}"
+        );
     }
 
     #[test]
@@ -574,7 +729,25 @@ explanation = """This is Newton's first law of motion written in markdown"""
             assert_eq!(shuffled.len(), q.options.len());
             assert_eq!(shuffled.iter().filter(|(_, correct)| *correct).count(), 1);
             let correct_text = &shuffled.iter().find(|(_, c)| *c).unwrap().0;
-            assert_eq!(correct_text, &q.options[q.answer]);
+            assert_eq!(correct_text, &q.options[q.answer.correct_indexes()[0]]);
+        }
+    }
+
+    #[test]
+    fn shuffle_multiple_preserves_correct_count() {
+        let article = parse_quiz_toml(SAMPLE).unwrap();
+        let q = &article.quizzes[1].questions[0];
+        for _ in 0..50 {
+            let shuffled = shuffled_options(q);
+            assert_eq!(shuffled.len(), q.options.len());
+            assert_eq!(shuffled.iter().filter(|(_, correct)| *correct).count(), 2);
+            let mut correct_texts: Vec<&String> = shuffled
+                .iter()
+                .filter(|(_, c)| *c)
+                .map(|(text, _)| text)
+                .collect();
+            correct_texts.sort();
+            assert_eq!(correct_texts, vec![&q.options[2], &q.options[0]]);
         }
     }
 

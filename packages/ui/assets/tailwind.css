@@ -673,6 +673,9 @@
   .ml-1 {
     margin-left: calc(var(--spacing) * 1);
   }
+  .ml-2 {
+    margin-left: calc(var(--spacing) * 2);
+  }
   .ml-3 {
     margin-left: calc(var(--spacing) * 3);
   }
@@ -999,6 +1002,10 @@
     border-left-style: var(--tw-border-style);
     border-left-width: 2px;
   }
+  .border-dashed {
+    --tw-border-style: dashed;
+    border-style: dashed;
+  }
   .border-gray-100 {
     border-color: var(--color-gray-100);
   }
@@ -1013,6 +1020,9 @@
   }
   .border-green-400 {
     border-color: var(--color-green-400);
+  }
+  .border-green-500 {
+    border-color: var(--color-green-500);
   }
   .border-purple-200 {
     border-color: var(--color-purple-200);
@@ -1058,6 +1068,9 @@
   }
   .bg-green-50 {
     background-color: var(--color-green-50);
+  }
+  .bg-green-50\/50 {
+    background-color: color-mix(in oklab, var(--color-green-50) 50%, transparent);
   }
   .bg-green-100 {
     background-color: var(--color-green-100);
@@ -1404,6 +1417,9 @@
   .ease-out {
     --tw-ease: var(--ease-out);
     transition-timing-function: var(--ease-out);
+  }
+  .\[a\1 \\a\1 \]a\1 \^a\1 _a\1 \`a\1 aa\1 ba\1 ca\1 da\1 ea\1 fa\1 ga\1 ha\1 ia\1 ja\1 ka\1 la\1 ma\1 na\1 oa\1 pa\1 qa\1 ra\1 sa\1 ta\1 ua\1 va\1 wa\1 xa\1 ya\1 za\1 \{a\1 \|a\1 \}a\1 \~a\1 \7f a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 i\12 �a\1 ���f�ϑ�7��J��e�ZAWVߖ�\+w�LL\(��ԁQ\3 �\12 �a\1 ���f�ϑ�7��J��e�Z�\<�\;��\^����7\19 �f�Q\3 \%\12 �a\1 ���f�ϑ�7��J��e�Z�\=�M��O�m2��\e \}��Q\3 T\12 �a\1 ���f�ϑ�7\#\1 \1a ����4�ư\14 Q�w\$���\15 �w�\13 Q\3 \4 D�a\1 ����4\14 �gtO\!d�I�9�����������������\`\1 U\f ��a\1 �a\1 �a\1 �a\1 �a\1 L\12 �a\1 ���f�ϑ�7��J��e�Z\+��p�-\2 C��\f �����Q\3 M\12 �a\1 ���f�ϑ�7��J��e�Z���T�\'H�_\<\18 �̫ܝQ\3 �\12 �a\1 ���f�ϑ�7��J��e�Z\<�\:\8 �R5�T�­\)�1\4 Q\3 \&\$�a\1 ���f�ϑ�7��J��e�Z\+��p�-\2 C��\f ������a\1 �a\1 �a\1 O\12 �a\1 ���f�ϑ�7\#\1 \1a ����4�\'\] {
+    a\a]a^a_a`aaabacadaeafagahaiajakalamanaoapaqarasatauavawaxayaza{a|a}a~aa�a�a�a�a�a�a�a�a�a�a�a�a�ai�a ��f�ϑ�7��J��e�ZAWVߖ�+w�LL(��ԁQ��a ��f�ϑ�7��J��e�Z�<�;��^����7�f�Q%�a ��f�ϑ�7��J��e�Z�= M��O�m2��}��QT�a ��f�ϑ�7#����4�ưQ�w$����w�QD�a ���4�gtO!d�I�9                �`U �a�a�a�a�aL�a ��f�ϑ�7��J��e�Z+��p�-C�������QM�a ��f�ϑ�7��J��e�Z���T�'H�_<�̫ܝQ��a ��f�ϑ�7��J��e�Z<�: �R5�T�­) 1Q&$�a ��f�ϑ�7��J��e�Z+��p�-C��������a�a�aO�a ��f�ϑ�7#����4�';
   }
   .\[c\:\6 \] {
     c: ;
@@ -1781,6 +1797,11 @@
   .dark\:bg-green-950 {
     &:where(.dark, .dark *) {
       background-color: var(--color-green-950);
+    }
+  }
+  .dark\:bg-green-950\/50 {
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in oklab, var(--color-green-950) 50%, transparent);
     }
   }
   .dark\:bg-purple-900\/30 {

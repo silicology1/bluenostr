@@ -1,5 +1,7 @@
 #![allow(non_snake_case)]
 
+use std::collections::HashSet;
+
 use dioxus::prelude::*;
 
 use api::quiz::{render_markdown, shuffled_options, Question, Quiz, QuizArticle};
@@ -21,6 +23,11 @@ pub fn Markdown(source: String) -> Element {
 }
 
 /// One quiz question: shuffled options, lock-on-submit, instant feedback.
+///
+/// Single-answer questions behave like radio buttons; multi-answer
+/// (`multiple_choice`) questions use checkboxes — toggle any number of
+/// options and submit. Scoring is exact-match: the selected set must
+/// equal the set of correct options.
 #[component]
 fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usize>) -> Element {
     let introduction = question
@@ -32,29 +39,32 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
         .clone()
         .filter(|s| !s.trim().is_empty());
     let question_text = question.question.clone();
+    let is_multiple = question.answer.is_multiple();
     let options = use_signal(move || shuffled_options(&question));
-    let mut selected = use_signal(|| None::<usize>);
+    let mut selected = use_signal(HashSet::<usize>::new);
     let mut submitted = use_signal(|| false);
     let is_submitted = submitted();
 
+    let correct_set: HashSet<usize> = options()
+        .iter()
+        .enumerate()
+        .filter(|(_, (_, is_correct))| *is_correct)
+        .map(|(i, _)| i)
+        .collect();
+
+    let was_correct = is_submitted && selected() == correct_set;
+
+    let submit_correct_set = correct_set.clone();
     let submit = move |_| {
-        if submitted() {
+        if submitted() || selected().is_empty() {
             return;
         }
-        let Some(choice) = selected() else {
-            return;
-        };
         submitted.set(true);
         answered.set(answered() + 1);
-        if options()[choice].1 {
+        if selected() == submit_correct_set {
             correct.set(correct() + 1);
         }
     };
-
-    let was_correct = is_submitted
-        && selected()
-            .map(|choice| options()[choice].1)
-            .unwrap_or(false);
 
     rsx! {
         div { class: "border-t border-gray-100 dark:border-gray-800 pt-4 mt-4 first:border-t-0 first:pt-0 first:mt-0",
@@ -62,13 +72,19 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                 Markdown { source: intro }
             }
             p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3", "{question_text}" }
+            if is_multiple && !is_submitted {
+                p { class: "text-xs text-gray-500 dark:text-gray-400 mb-2", "Select all that apply." }
+            }
 
             div { class: "space-y-2",
                 for (i, (text, is_correct)) in options().iter().enumerate() {
                     {
-                        let chosen = selected() == Some(i);
-                        let cls = if is_submitted && *is_correct {
+                        let chosen = selected().contains(&i);
+                        let missed = is_submitted && *is_correct && !chosen;
+                        let cls = if is_submitted && *is_correct && chosen {
                             "w-full text-left text-sm px-3 py-2 rounded-lg border bg-green-50 dark:bg-green-950 border-green-400 dark:border-green-700 text-green-800 dark:text-green-300 font-medium"
+                        } else if missed {
+                            "w-full text-left text-sm px-3 py-2 rounded-lg border border-dashed border-green-500 bg-green-50/50 dark:bg-green-950/50 text-green-800 dark:text-green-300"
                         } else if is_submitted && chosen && !*is_correct {
                             "w-full text-left text-sm px-3 py-2 rounded-lg border bg-red-50 dark:bg-red-950 border-red-400 dark:border-red-700 text-red-800 dark:text-red-300 font-medium"
                         } else if chosen {
@@ -83,12 +99,30 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                                 class: cls,
                                 disabled: is_submitted,
                                 onclick: move |_| {
-                                    if !submitted() {
-                                        selected.set(Some(idx));
+                                    if submitted() {
+                                        return;
+                                    }
+                                    if is_multiple {
+                                        let mut current = selected();
+                                        if current.contains(&idx) {
+                                            current.remove(&idx);
+                                        } else {
+                                            current.insert(idx);
+                                        }
+                                        selected.set(current);
+                                    } else {
+                                        selected.set(HashSet::from([idx]));
                                     }
                                 },
-                                span { class: "font-semibold mr-2", "{letter}." }
+                                if is_multiple {
+                                    span { class: "font-semibold mr-2", if chosen { "☑" } else { "☐" } }
+                                } else {
+                                    span { class: "font-semibold mr-2", "{letter}." }
+                                }
                                 "{text}"
+                                if missed {
+                                    span { class: "ml-2 text-xs italic", "(correct answer)" }
+                                }
                             }
                         }
                     }
@@ -99,9 +133,9 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                 div { class: "mt-3",
                     button {
                         class: "bg-purple-600 hover:bg-purple-500 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
-                        disabled: selected().is_none(),
+                        disabled: selected().is_empty(),
                         onclick: submit,
-                        "Submit answer"
+                        if is_multiple { "Submit answers" } else { "Submit answer" }
                     }
                 }
             } else {
@@ -110,7 +144,13 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                     } else {
                         "mt-3 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3"
                     },
-                    if was_correct { "✓ Correct!" } else { "✗ Not quite — the correct answer is highlighted above." }
+                    if was_correct {
+                        "✓ Correct!"
+                    } else if is_multiple {
+                        "✗ Not quite — the correct answers are highlighted above."
+                    } else {
+                        "✗ Not quite — the correct answer is highlighted above."
+                    }
                 }
                 if let Some(expl) = explanation {
                     div { class: "mt-3 text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3",
