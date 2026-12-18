@@ -93,7 +93,7 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                 Markdown { source: intro }
             }
             p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
-                "{question_text}"
+                Markdown { source: question_text }
             }
             if is_multiple && !is_submitted {
                 p { class: "text-xs text-gray-500 dark:text-gray-400 mb-2", "Select all that apply." }
@@ -117,6 +117,33 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                         };
                         let letter = (b'A' + i as u8) as char;
                         let idx = i;
+                        // Render option markdown, injecting the letter (single
+                        // choice only) inside the first <p> tag so paragraph
+                        // structure is preserved and the marker appears on the
+                        // same line as the option text. Multiple choice keeps
+                        // its dynamic checkbox span instead.
+                        let option_html = render_markdown(&text);
+                        let option_html = if is_multiple {
+                            option_html
+                        } else if option_html.starts_with("<p>") {
+                            // Inject the letter after the opening <p> tag
+                            let letter_span = format!(
+                                r#"<span class="font-semibold mr-2">{letter}.</span>"#,
+                            );
+                            format!("<p>{letter_span}{}</p>", &option_html[3..])
+                        } else if option_html.starts_with("<") {
+                            // No <p> tag — wrap with <p> and letter
+                            format!(
+                                "<p><span class=\"font-semibold mr-2\">{letter}.{}</span></p>",
+                                &option_html[1..]
+                            )
+                        } else {
+                            // Plain text — wrap with <p> and letter
+                            format!(
+                                "<p><span class=\"font-semibold mr-2\">{letter}.{}</span></p>",
+                                option_html
+                            )
+                        };
                         rsx! {
                             button {
                                 class: cls,
@@ -146,9 +173,10 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                                         }
                                     }
                                 } else {
-                                    span { class: "font-semibold mr-2", "{letter}." }
+                                    ""
                                 }
-                                "{text}"
+                                // Inline option text (with letter inside first <p>)
+                                span { dangerous_inner_html: "{option_html}" }
                                 if missed {
                                     span { class: "ml-2 text-xs italic", "(correct answer)" }
                                 }
@@ -157,7 +185,6 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                     }
                 }
             }
-
             if !is_submitted {
                 div { class: "mt-3",
                     button {
