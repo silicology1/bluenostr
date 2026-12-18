@@ -117,30 +117,51 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                         };
                         let letter = (b'A' + i as u8) as char;
                         let idx = i;
-                        // Render option markdown, injecting the letter (single
-                        // choice only) inside the first <p> tag so paragraph
-                        // structure is preserved and the marker appears on the
-                        // same line as the option text. Multiple choice keeps
-                        // its dynamic checkbox span instead.
+                        // Render option markdown, injecting the marker (letter for
+                        // single choice, checkbox for multiple choice) inside the
+                        // first <p> tag so paragraph structure is preserved and the
+                        // marker appears on the same line as the option text.
                         let option_html = render_markdown(&text);
-                        let option_html = if is_multiple {
-                            option_html
-                        } else if option_html.starts_with("<p>") {
-                            // Inject the letter after the opening <p> tag
-                            let letter_span = format!(
-                                r#"<span class="font-semibold mr-2">{letter}.</span>"#,
-                            );
-                            format!("<p>{letter_span}{}</p>", &option_html[3..])
+                        let option_html = if option_html.starts_with("<p>") {
+                            let marker_span = if is_multiple {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{}</span>"#,
+                                    if chosen { "☑" } else { "☐" }
+                                )
+                            } else {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
+                                )
+                            };
+                            format!("<p>{marker_span}{}</p>", &option_html[3..])
                         } else if option_html.starts_with("<") {
-                            // No <p> tag — wrap with <p> and letter
+                            let marker_span = if is_multiple {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{}</span>"#,
+                                    if chosen { "☑" } else { "☐" }
+                                )
+                            } else {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
+                                )
+                            };
                             format!(
-                                "<p><span class=\"font-semibold mr-2\">{letter}.{}</span></p>",
+                                "<p>{marker_span}{}</p>",
                                 &option_html[1..]
                             )
                         } else {
-                            // Plain text — wrap with <p> and letter
+                            let marker_span = if is_multiple {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{}</span>"#,
+                                    if chosen { "☑" } else { "☐" }
+                                )
+                            } else {
+                                format!(
+                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
+                                )
+                            };
                             format!(
-                                "<p><span class=\"font-semibold mr-2\">{letter}.{}</span></p>",
+                                "<p>{marker_span}{}</p>",
                                 option_html
                             )
                         };
@@ -164,18 +185,7 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                                         selected.set(HashSet::from([idx]));
                                     }
                                 },
-                                if is_multiple {
-                                    span { class: "font-semibold mr-2",
-                                        if chosen {
-                                            "☑"
-                                        } else {
-                                            "☐"
-                                        }
-                                    }
-                                } else {
-                                    ""
-                                }
-                                // Inline option text (with letter inside first <p>)
+                                // Inline option text (with marker inside first <p>)
                                 span { dangerous_inner_html: "{option_html}" }
                                 if missed {
                                     span { class: "ml-2 text-xs italic", "(correct answer)" }
