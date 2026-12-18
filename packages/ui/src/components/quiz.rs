@@ -126,44 +126,32 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                             let marker_span = if is_multiple {
                                 format!(
                                     r#"<span class="font-semibold mr-2">{}</span>"#,
-                                    if chosen { "☑" } else { "☐" }
+                                    if chosen { "☑" } else { "☐" },
                                 )
                             } else {
-                                format!(
-                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
-                                )
+                                format!(r#"<span class="font-semibold mr-2">{letter}.</span>"#)
                             };
                             format!("<p>{marker_span}{}</p>", &option_html[3..])
                         } else if option_html.starts_with("<") {
                             let marker_span = if is_multiple {
                                 format!(
                                     r#"<span class="font-semibold mr-2">{}</span>"#,
-                                    if chosen { "☑" } else { "☐" }
+                                    if chosen { "☑" } else { "☐" },
                                 )
                             } else {
-                                format!(
-                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
-                                )
+                                format!(r#"<span class="font-semibold mr-2">{letter}.</span>"#)
                             };
-                            format!(
-                                "<p>{marker_span}{}</p>",
-                                &option_html[1..]
-                            )
+                            format!("<p>{marker_span}{}</p>", &option_html[1..])
                         } else {
                             let marker_span = if is_multiple {
                                 format!(
                                     r#"<span class="font-semibold mr-2">{}</span>"#,
-                                    if chosen { "☑" } else { "☐" }
+                                    if chosen { "☑" } else { "☐" },
                                 )
                             } else {
-                                format!(
-                                    r#"<span class="font-semibold mr-2">{letter}.</span>"#,
-                                )
+                                format!(r#"<span class="font-semibold mr-2">{letter}.</span>"#)
                             };
-                            format!(
-                                "<p>{marker_span}{}</p>",
-                                option_html
-                            )
+                            format!("<p>{marker_span}{}</p>", option_html)
                         };
                         rsx! {
                             button {
@@ -268,7 +256,8 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
             ArticlePart::Section(_) => {
                 let section = &article.sections[section_idx];
                 parts.push(rsx! {
-                    div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
+                    div {
+                        class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
                         key: "section-{section_idx}",
                         h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
                             "{section.title}"
