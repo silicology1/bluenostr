@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use dioxus::prelude::*;
 
-use api::quiz::{render_markdown, shuffled_options, Question, Quiz, QuizArticle};
+use api::quiz::{render_markdown, shuffled_options, ArticlePart, Question, Quiz, QuizArticle};
 
 const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
 
@@ -202,6 +202,39 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
     let total = article.question_count();
     let meta = article.article.clone();
 
+    let mut parts: Vec<Element> = Vec::with_capacity(article.sections.len() + article.quizzes.len());
+    let mut section_idx = 0usize;
+    let mut quiz_idx = 0usize;
+    for part in article.ordered_parts() {
+        match part {
+            ArticlePart::Section(_) => {
+                let section = &article.sections[section_idx];
+                parts.push(rsx! {
+                    div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
+                        key: "section-{section_idx}",
+                        h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
+                            "{section.title}"
+                        }
+                        Markdown { source: section.markdown.clone() }
+                    }
+                });
+                section_idx += 1;
+            }
+            ArticlePart::Quiz(_) => {
+                let quiz = &article.quizzes[quiz_idx];
+                parts.push(rsx! {
+                    QuizBlock {
+                        key: "quiz-{quiz.id}",
+                        quiz: quiz.clone(),
+                        correct,
+                        answered,
+                    }
+                });
+                quiz_idx += 1;
+            }
+        }
+    }
+
     rsx! {
         div {
             div { class: "mb-8",
@@ -224,23 +257,7 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                 }
             }
 
-            for section in article.sections.clone() {
-                div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
-                    h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
-                        "{section.title}"
-                    }
-                    Markdown { source: section.markdown }
-                }
-            }
-
-            for quiz in article.quizzes.clone() {
-                QuizBlock {
-                    key: "{quiz.id}",
-                    quiz,
-                    correct,
-                    answered,
-                }
-            }
+            {parts.into_iter()}
 
             if total > 0 {
                 if answered() >= total {

@@ -4,7 +4,13 @@
 //! A quiz article is authored as a single TOML file:
 //! - `[article]` metadata (title, slug, author, subject, level, language, version)
 //! - `[[sections]]` Markdown notes
-//! - `[[quizzes]]` / `[[quizzes.questions]]` single-choice questions
+//! - `[[quizzes]]` / `[[quizzes.questions]]` questions
+//!
+//! `[[sections]]` and `[[quizzes]]` come from separate TOML arrays, so
+//! the document order is recovered from the source text at parse time
+//! (see [`ArticlePart`] / [`QuizArticle::ordered_parts`]) and sections
+//! and quizzes render interleaved exactly as authored — e.g. a quiz
+//! checkpoint directly below the section it tests.
 //!
 //! On upload the app publishes two events with the author's keys:
 //! - **kind 30011** (parameterized replaceable) whose content is the raw TOML
@@ -53,6 +59,14 @@ pub struct QuizArticle {
     pub sections: Vec<Section>,
     #[serde(default)]
     pub quizzes: Vec<Quiz>,
+    #[serde(skip)]
+    pub order: Vec<ArticlePart>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ArticlePart {
+    Section(usize),
+    Quiz(usize),
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -137,6 +151,27 @@ impl QuizArticle {
     pub fn question_count(&self) -> usize {
         self.quizzes.iter().map(|q| q.questions.len()).sum()
     }
+
+    /// Sections and quizzes interleaved in TOML declaration order.
+    ///
+    /// Computed by [`parse_quiz_toml`] from the source text; falls back to
+    /// all sections followed by all quizzes if the order was never set
+    /// (e.g. a manually constructed article).
+    pub fn ordered_parts(&self) -> Vec<ArticlePart> {
+        if self.order.is_empty() {
+            let mut fallback: Vec<ArticlePart> =
+                Vec::with_capacity(self.sections.len() + self.quizzes.len());
+            for i in 0..self.sections.len() {
+                fallback.push(ArticlePart::Section(i));
+            }
+            for i in 0..self.quizzes.len() {
+                fallback.push(ArticlePart::Quiz(i));
+            }
+            fallback
+        } else {
+            self.order.clone()
+        }
+    }
 }
 
 /// Parses and strictly validates a quiz TOML document.
@@ -152,7 +187,8 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
         ));
     }
 
-    let article: QuizArticle = toml::from_str(text).map_err(|e| format!("Invalid TOML: {e}"))?;
+    let mut article: QuizArticle = toml::from_str(text).map_err(|e| format!("Invalid TOML: {e}"))?;
+    article.order = compute_article_order(text);
 
     let mut errors: Vec<String> = Vec::new();
     let meta = &article.article;
@@ -295,6 +331,30 @@ fn is_valid_slug(slug: &str) -> bool {
     }
     slug.chars()
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+/// Scan raw TOML text for `[[sections]]` / `[[quizzes]]` headers in document
+/// order, building an interleaved order vector so callers can render
+/// sections and quizzes mixed as they appear in the source file.
+fn compute_article_order(text: &str) -> Vec<ArticlePart> {
+    let mut order = Vec::new();
+    let mut section_idx = 0usize;
+    let mut quiz_idx = 0usize;
+    for line in text.lines() {
+        let trimmed = line.trim();
+        match trimmed {
+            "[[sections]]" => {
+                order.push(ArticlePart::Section(section_idx));
+                section_idx += 1;
+            }
+            "[[quizzes]]" => {
+                order.push(ArticlePart::Quiz(quiz_idx));
+                quiz_idx += 1;
+            }
+            _ => {}
+        }
+    }
+    order
 }
 
 /// The single, shared Markdown → HTML path for the whole feature.
@@ -615,6 +675,104 @@ explanation = """Gravity pulls objects toward Earth and friction opposes motion 
         assert_eq!(
             q.options[q.answer.correct_indexes()[0]],
             "It maintains its state of motion"
+        );
+    }
+
+    const INTERLEAVED: &str = r#"
+[article]
+title = "Interleaved"
+slug = "interleaved"
+author = "Amiya"
+subject = "Physics"
+level = "Class 9"
+language = "en"
+version = 1
+
+[[sections]]
+title = "One"
+markdown = "content one"
+
+[[quizzes]]
+id = "q1"
+title = "Q One"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q1a"
+question = "A?"
+options = ["a", "b"]
+answer = 0
+
+[[sections]]
+title = "Two"
+markdown = "content two"
+"#;
+
+    const INTERLEAVED_MULTI: &str = r#"
+[article]
+title = "Multi"
+slug = "multi"
+author = "Amiya"
+subject = "Physics"
+level = "Class 9"
+language = "en"
+version = 1
+
+[[sections]]
+title = "One"
+markdown = "content one"
+
+[[quizzes]]
+id = "q1"
+title = "Q One A"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q1a"
+question = "A?"
+options = ["a", "b"]
+answer = 0
+
+[[quizzes]]
+id = "q2"
+title = "Q One B"
+type = "multiple_choice"
+
+[[quizzes.questions]]
+id = "q2a"
+question = "B?"
+options = ["a", "b", "c"]
+answer = [0, 1]
+
+[[sections]]
+title = "Two"
+markdown = "content two"
+"#;
+
+    #[test]
+    fn order_handles_consecutive_quizzes() {
+        let article = parse_quiz_toml(INTERLEAVED_MULTI).expect("sample should parse");
+        assert_eq!(
+            article.ordered_parts(),
+            vec![
+                ArticlePart::Section(0),
+                ArticlePart::Quiz(0),
+                ArticlePart::Quiz(1),
+                ArticlePart::Section(1),
+            ]
+        );
+    }
+
+    #[test]
+    fn order_preserves_interleaved_sections_and_quizzes() {
+        let article = parse_quiz_toml(INTERLEAVED).expect("interleaved sample should parse");
+        assert_eq!(
+            article.ordered_parts(),
+            vec![
+                ArticlePart::Section(0),
+                ArticlePart::Quiz(0),
+                ArticlePart::Section(1),
+            ]
         );
     }
 

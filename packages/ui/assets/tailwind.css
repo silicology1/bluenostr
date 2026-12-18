@@ -574,9 +574,6 @@
   .z-0 {
     z-index: 0;
   }
-  .z-3 {
-    z-index: 3;
-  }
   .z-10 {
     z-index: 10;
   }
@@ -603,15 +600,6 @@
     @media (width >= 96rem) {
       max-width: 96rem;
     }
-  }
-  .m-2 {
-    margin: calc(var(--spacing) * 2);
-  }
-  .m-7 {
-    margin: calc(var(--spacing) * 7);
-  }
-  .m-9 {
-    margin: calc(var(--spacing) * 9);
   }
   .mx-auto {
     margin-inline: auto;
@@ -694,9 +682,6 @@
   .block {
     display: block;
   }
-  .contents {
-    display: contents;
-  }
   .flex {
     display: flex;
   }
@@ -723,9 +708,6 @@
   }
   .aspect-video {
     aspect-ratio: var(--aspect-video);
-  }
-  .h-2 {
-    height: calc(var(--spacing) * 2);
   }
   .h-3 {
     height: calc(var(--spacing) * 3);
@@ -772,17 +754,11 @@
   .min-h-screen {
     min-height: 100vh;
   }
-  .w-2 {
-    width: calc(var(--spacing) * 2);
-  }
   .w-3 {
     width: calc(var(--spacing) * 3);
   }
   .w-5 {
     width: calc(var(--spacing) * 5);
-  }
-  .w-7 {
-    width: calc(var(--spacing) * 7);
   }
   .w-8 {
     width: calc(var(--spacing) * 8);
@@ -837,9 +813,6 @@
   }
   .flex-shrink-0 {
     flex-shrink: 0;
-  }
-  .shrink {
-    flex-shrink: 1;
   }
   .flex-grow {
     flex-grow: 1;
@@ -1105,9 +1078,6 @@
   .object-cover {
     object-fit: cover;
   }
-  .\!p-2 {
-    padding: calc(var(--spacing) * 2) !important;
-  }
   .p-1 {
     padding: calc(var(--spacing) * 1);
   }
@@ -1131,9 +1101,6 @@
   }
   .p-8 {
     padding: calc(var(--spacing) * 8);
-  }
-  .p-9 {
-    padding: calc(var(--spacing) * 9);
   }
   .px-1 {
     padding-inline: calc(var(--spacing) * 1);
@@ -1375,29 +1342,12 @@
     outline-style: var(--tw-outline-style);
     outline-width: 1px;
   }
-  .blur {
-    --tw-blur: blur(8px);
-    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
   .grayscale {
     --tw-grayscale: grayscale(100%);
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
   }
-  .invert {
-    --tw-invert: invert(100%);
-    filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
   .filter {
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
-  }
-  .backdrop-filter {
-    -webkit-backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-    backdrop-filter: var(--tw-backdrop-blur,) var(--tw-backdrop-brightness,) var(--tw-backdrop-contrast,) var(--tw-backdrop-grayscale,) var(--tw-backdrop-hue-rotate,) var(--tw-backdrop-invert,) var(--tw-backdrop-opacity,) var(--tw-backdrop-saturate,) var(--tw-backdrop-sepia,);
-  }
-  .transition {
-    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, box-shadow, transform, translate, scale, rotate, filter, -webkit-backdrop-filter, backdrop-filter;
-    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
-    transition-duration: var(--tw-duration, var(--default-transition-duration));
   }
   .transition-colors {
     transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
@@ -1413,19 +1363,6 @@
     transition-property: transform, translate, scale, rotate;
     transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
     transition-duration: var(--tw-duration, var(--default-transition-duration));
-  }
-  .ease-out {
-    --tw-ease: var(--ease-out);
-    transition-timing-function: var(--ease-out);
-  }
-  .\[a\1 \\a\1 \]a\1 \^a\1 _a\1 \`a\1 aa\1 ba\1 ca\1 da\1 ea\1 fa\1 ga\1 ha\1 ia\1 ja\1 ka\1 la\1 ma\1 na\1 oa\1 pa\1 qa\1 ra\1 sa\1 ta\1 ua\1 va\1 wa\1 xa\1 ya\1 za\1 \{a\1 \|a\1 \}a\1 \~a\1 \7f a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 �a\1 i\12 �a\1 ���f�ϑ�7��J��e�ZAWVߖ�\+w�LL\(��ԁQ\3 �\12 �a\1 ���f�ϑ�7��J��e�Z�\<�\;��\^����7\19 �f�Q\3 \%\12 �a\1 ���f�ϑ�7��J��e�Z�\=�M��O�m2��\e \}��Q\3 T\12 �a\1 ���f�ϑ�7\#\1 \1a ����4�ư\14 Q�w\$���\15 �w�\13 Q\3 \4 D�a\1 ����4\14 �gtO\!d�I�9�����������������\`\1 U\f ��a\1 �a\1 �a\1 �a\1 �a\1 L\12 �a\1 ���f�ϑ�7��J��e�Z\+��p�-\2 C��\f �����Q\3 M\12 �a\1 ���f�ϑ�7��J��e�Z���T�\'H�_\<\18 �̫ܝQ\3 �\12 �a\1 ���f�ϑ�7��J��e�Z\<�\:\8 �R5�T�­\)�1\4 Q\3 \&\$�a\1 ���f�ϑ�7��J��e�Z\+��p�-\2 C��\f ������a\1 �a\1 �a\1 O\12 �a\1 ���f�ϑ�7\#\1 \1a ����4�\'\] {
-    a\a]a^a_a`aaabacadaeafagahaiajakalamanaoapaqarasatauavawaxayaza{a|a}a~aa�a�a�a�a�a�a�a�a�a�a�a�a�ai�a ��f�ϑ�7��J��e�ZAWVߖ�+w�LL(��ԁQ��a ��f�ϑ�7��J��e�Z�<�;��^����7�f�Q%�a ��f�ϑ�7��J��e�Z�= M��O�m2��}��QT�a ��f�ϑ�7#����4�ưQ�w$����w�QD�a ���4�gtO!d�I�9                �`U �a�a�a�a�aL�a ��f�ϑ�7��J��e�Z+��p�-C�������QM�a ��f�ϑ�7��J��e�Z���T�'H�_<�̫ܝQ��a ��f�ϑ�7��J��e�Z<�: �R5�T�­) 1Q&$�a ��f�ϑ�7��J��e�Z+��p�-C��������a�a�aO�a ��f�ϑ�7#����4�';
-  }
-  .\[c\:\6 \] {
-    c: ;
-  }
-  .\[p\1 8D\1 �\14 \\\]\2 ��2ycᆥ8d�������2���\b K��\7 �\1d \:��6�\[\]\2 �\$\] {
-    p8D�\] �2ycᆥ8d�������2���K���: ��6�[]�$;
   }
   .group-hover\:bg-black\/30 {
     &:is(:where(.group):hover *) {
@@ -2200,46 +2137,6 @@
   inherits: false;
 }
 @property --tw-sepia {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-blur {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-brightness {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-contrast {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-grayscale {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-hue-rotate {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-invert {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-opacity {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-saturate {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-backdrop-sepia {
-  syntax: "*";
-  inherits: false;
-}
-@property --tw-ease {
   syntax: "*";
   inherits: false;
 }
