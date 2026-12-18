@@ -363,6 +363,11 @@ fn compute_article_order(text: &str) -> Vec<ArticlePart> {
 /// source is escaped), and the result is then passed through `ammonia`
 /// (strips scripts/handlers/`javascript:` URLs, keeps sanitized inline
 /// styles from syntect) before anything reaches `dangerously_set_inner_html`.
+///
+/// LaTeX math is rendered with comrak's dollar-syntax (`$...$` inline,
+/// `$$...$$` block) and LaTeX-style (`\(...\)` / `\[...\]`) delimiters.
+/// The emitted `data-math-style` attributes survive ammonia sanitisation
+/// so KaTeX can render them client-side.
 pub fn render_markdown(markdown: &str) -> String {
     static ADAPTER: OnceLock<comrak::plugins::syntect::SyntectAdapter> = OnceLock::new();
     let adapter = ADAPTER
@@ -373,13 +378,22 @@ pub fn render_markdown(markdown: &str) -> String {
     options.extension.autolink = true;
     options.extension.table = true;
     options.extension.footnotes = true;
+    options.extension.math_dollars = true;
+    options.extension.math_dollars_block = true;
+    options.extension.math_latex = true;
     options.render.r#unsafe = false;
 
     let mut plugins = comrak::options::Plugins::default();
     plugins.render.codefence_syntax_highlighter = Some(adapter);
 
     let html = comrak::markdown_to_html_with_plugins(markdown, &options, &plugins);
-    ammonia::clean(&html)
+
+    let mut cleaner = ammonia::Builder::new();
+    cleaner
+        .add_tag_attributes("span", &["data-math-style"])
+        .add_tag_attributes("div", &["data-math-style"])
+        .add_generic_attribute_prefixes(&["data-"]);
+    cleaner.clean(&html).to_string()
 }
 
 /// Returns the question's options in random display order, each paired with

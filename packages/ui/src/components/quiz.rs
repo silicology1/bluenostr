@@ -13,12 +13,33 @@ const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
 /// All HTML goes through `api::quiz::render_markdown` (comrak with
 /// `unsafe_: false`, then ammonia) before injection — never render raw
 /// strings here, the source may come from untrusted relays.
+///
+/// LaTeX math delimiters ($...$, $$...$$, \(...\), \[...\]) are converted
+/// by comrak to elements with `data-math-style` attributes. KaTeX renders
+/// them client-side.
 #[component]
 pub fn Markdown(source: String) -> Element {
     let html = render_markdown(&source);
+    let katex_js = r#"
+(function renderMath() {
+    if (!window.katex) {
+        setTimeout(renderMath, 100);
+        return;
+    }
+    document.querySelectorAll('[data-math-style]').forEach(function(el) {
+        if (el.dataset.katexRendered) return;
+        var display = el.getAttribute('data-math-style') === 'display';
+        katex.render(el.textContent, el, { displayMode: display, throwOnError: false });
+        el.dataset.katexRendered = 'true';
+    });
+})();
+"#;
     rsx! {
         document::Link { rel: "stylesheet", href: QUIZ_CSS }
+        document::Stylesheet { href: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" }
+        document::Script { src: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" }
         div { class: "quiz-prose", dangerous_inner_html: "{html}" }
+        script { {katex_js} }
     }
 }
 
