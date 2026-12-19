@@ -376,7 +376,11 @@ fn scroll_to(id: &str) {
 /// The pane is draggable to resize its width. Hover entries to see a tooltip
 /// with the full title.
 #[component]
-pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
+pub fn ChapterNav(
+    article: QuizArticle,
+    open: bool,
+    onclose: EventHandler<()>,
+) -> Element {
     let entries = chapter_entries(&article);
     let mut show_quizzes = use_signal(|| false);
     let visible: Vec<_> = if show_quizzes() {
@@ -422,6 +426,11 @@ pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
                 class: "w-full flex justify-end text-xs text-purple-600 dark:text-purple-400 hover:underline mb-3",
                 onclick: move |_| show_quizzes.set(!show_quizzes()),
                 "{quiz_label}"
+            }
+            button {
+                class: "w-full flex justify-end text-xs text-gray-500 dark:text-gray-400 hover:underline mb-3",
+                onclick: move |_| onclose.call(()),
+                "Hide navigation"
             }
             div {
                 class: "absolute right-0 top-0 bottom-0 w-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-400 cursor-ew-resize z-10 select-none",

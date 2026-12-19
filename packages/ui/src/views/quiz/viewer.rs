@@ -19,7 +19,7 @@ use crate::components::{ArticleBody, ChapterNav};
 pub fn QuizViewer(npub: String, slug: String) -> Element {
     let session_data = use_session();
     let mut refresh = use_signal(|| 0usize);
-    let mut nav_open = use_signal(|| true);
+    let mut nav_open = use_signal(|| false);
     let nav_label = if nav_open() { "Hide navigation" } else { "Show navigation" };
 
     let npub_for_fetch = npub.clone();
@@ -66,7 +66,11 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
     rsx! {
         div { class: "flex w-full",
             if let Some(Ok(article)) = article() {
-                ChapterNav { article, open: nav_open() }
+                ChapterNav {
+                    article,
+                    open: nav_open(),
+                    onclose: move |_| nav_open.set(!nav_open()),
+                }
             }
             div { class: "max-w-2xl mx-auto px-4 py-8",
                 match article() {
