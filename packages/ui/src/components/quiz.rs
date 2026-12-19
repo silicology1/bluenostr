@@ -373,6 +373,8 @@ fn scroll_to(id: &str) {
 
 /// Left-side chapter navigation for a quiz article: every section and quiz in
 /// article order; clicking an entry scrolls to it. Quizzes hidden by default.
+/// The pane is draggable to resize its width. Hover entries to see a tooltip
+/// with the full title.
 #[component]
 pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
     let entries = chapter_entries(&article);
@@ -382,15 +384,37 @@ pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
     } else {
         entries.into_iter().filter(|(_, _, is_quiz)| !is_quiz).collect()
     };
-    let aside_class = if open {
-        "block w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto"
+    let mut nav_width = use_signal(|| 200.0);
+    let mut dragging = use_signal(|| false);
+    let mut start_x = use_signal(|| 0.0);
+    let mut start_width = use_signal(|| 200.0);
+
+    let aside_base = if open {
+        "block shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto relative"
     } else {
         "hidden"
     };
+
     let quiz_label = if show_quizzes() { "Hide quizs" } else { "Show quizs" };
 
+    let start_drag = move |e: Event<MouseData>| {
+        dragging.set(true);
+        start_x.set(e.client_coordinates().x as f32);
+        start_width.set(nav_width());
+    };
+    let do_drag = move |e: Event<MouseData>| {
+        if dragging() {
+            let dx = e.client_coordinates().x as f32 - start_x();
+            let w = f32::clamp(start_width() + dx, 150.0, 600.0);
+            nav_width.set(w);
+        }
+    };
+    let end_drag = move |_: Event<MouseData>| {
+        dragging.set(false);
+    };
+
     rsx! {
-        aside { class: aside_class,
+        aside { class: aside_base, style: format!("width: {:.0}px", nav_width()),
             h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
                 "Chapters"
             }
@@ -399,11 +423,16 @@ pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
                 onclick: move |_| show_quizzes.set(!show_quizzes()),
                 "{quiz_label}"
             }
+            div {
+                class: "absolute right-0 top-0 bottom-0 w-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-400 cursor-ew-resize z-10 select-none",
+                onmousedown: start_drag,
+            }
             div { class: "space-y-1",
                 for (id, label, is_quiz) in visible {
                     button {
                         class: "w-full flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-300 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors",
                         onclick: move |_| scroll_to(&id),
+                        title: "{label}",
                         if is_quiz {
                             span { class: "text-xs font-medium text-purple-600 dark:text-purple-400 shrink-0",
                                 "Quiz"
@@ -412,6 +441,13 @@ pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
                         span { class: "truncate", "{label}" }
                     }
                 }
+            }
+        }
+        if dragging() {
+            div {
+                class: "fixed inset-0 z-[60] cursor-ew-resize select-none",
+                onmousemove: do_drag,
+                onmouseup: end_drag,
             }
         }
     }
