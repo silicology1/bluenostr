@@ -459,7 +459,7 @@ pub fn ChapterNav(
                 }
             }
             div {
-                class: "absolute right-0 top-0 bottom-0 w-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-400 cursor-ew-resize z-10 select-none",
+                class: "absolute right-2 top-0 bottom-0 w-2 bg-gray-400 dark:bg-gray-500 hover:bg-gray-300 dark:hover:bg-gray-400 cursor-ew-resize z-[30] select-none border-l border-gray-300 dark:border-gray-700",
                 onmousedown: start_drag,
             }
             div { class: "space-y-1",
