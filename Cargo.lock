@@ -1496,6 +1496,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dioxus-free-icons"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "28d356e0f9edad0930bc1cc76744360c0ecca020cb943acaadf42cb774f28284"
+dependencies = [
+ "dioxus",
+]
+
+[[package]]
 name = "dioxus-fullstack"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6522,6 +6531,7 @@ dependencies = [
  "api",
  "base64 0.23.1",
  "dioxus",
+ "dioxus-free-icons",
  "dioxus-logger",
  "nostr-sdk",
  "reqwest 0.13.5",

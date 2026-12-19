@@ -5,6 +5,7 @@ edition = "2021"
 
 [dependencies]
 dioxus = { workspace = true, features = ["router"] }
+dioxus-free-icons = { workspace = true, features = ["hero-icons-outline"] }
 dioxus-logger = { workspace = true }
 api = { path = "../api" }
 nostr-sdk = { workspace = true, features = ["nip04"] }

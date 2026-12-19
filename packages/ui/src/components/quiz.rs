@@ -3,6 +3,7 @@
 use std::collections::HashSet;
 
 use dioxus::prelude::*;
+use dioxus_free_icons::{icons::hi_outline_icons::{HiChevronDown, HiChevronLeft, HiChevronUp, HiMenuAlt1}, Icon};
 
 use api::quiz::{render_markdown, shuffled_options, ArticlePart, Question, Quiz, QuizArticle};
 
@@ -419,18 +420,43 @@ pub fn ChapterNav(
 
     rsx! {
         aside { class: aside_base, style: format!("width: {:.0}px", nav_width()),
-            button {
-                class: "w-full flex justify-end text-xs text-gray-500 dark:text-gray-400 hover:underline mb-3",
-                onclick: move |_| onclose.call(()),
-                "Hide navigation"
-            }
-            h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
-                "Chapters"
-            }
-            button {
-                class: "w-full flex justify-end text-xs text-purple-600 dark:text-purple-400 hover:underline mb-3",
-                onclick: move |_| show_quizzes.set(!show_quizzes()),
-                "{quiz_label}"
+            div { class: "sticky top-0 z-10 bg-white dark:bg-gray-900",
+                button {
+                    class: "w-full flex items-center justify-center text-xs text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors mb-3 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800",
+                    onclick: move |_| onclose.call(()),
+                    Icon {
+                        width: 16,
+                        height: 16,
+                        fill: "currentColor",
+                        icon: HiChevronLeft,
+                        class: "w-4 h-4",
+                    }
+                }
+                h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
+                    "Chapters"
+                }
+                button {
+                    class: "w-full flex justify-end text-xs text-purple-600 dark:text-purple-400 hover:underline mb-3",
+                    onclick: move |_| show_quizzes.set(!show_quizzes()),
+                    if show_quizzes() {
+                        Icon {
+                            width: 16,
+                            height: 16,
+                            fill: "currentColor",
+                            icon: HiChevronUp,
+                            class: "w-4 h-4 mr-1",
+                        }
+                    } else {
+                        Icon {
+                            width: 16,
+                            height: 16,
+                            fill: "currentColor",
+                            icon: HiChevronDown,
+                            class: "w-4 h-4 mr-1",
+                        }
+                    }
+                    span { "{quiz_label}" }
+                }
             }
             div {
                 class: "absolute right-0 top-0 bottom-0 w-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-400 cursor-ew-resize z-10 select-none",

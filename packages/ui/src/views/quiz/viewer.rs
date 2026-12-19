@@ -1,6 +1,7 @@
 #![allow(non_snake_case)]
 
 use dioxus::prelude::*;
+use dioxus_free_icons::{icons::hi_outline_icons::{HiChevronLeft, HiMenuAlt1, HiX}, Icon};
 use nostr_sdk::prelude::*;
 
 use api::hooks::use_session;
@@ -66,12 +67,29 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
 
     rsx! {
         div { class: "relative w-full min-h-screen",
-            if let Some(Ok(article)) = article() {
-                ChapterNav {
-                    article,
-                    open: nav_open(),
-                    nav_width,
-                    onclose: move |_| nav_open.set(!nav_open()),
+            if nav_open() {
+                if let Some(Ok(article)) = article() {
+                    ChapterNav {
+                        article,
+                        open: nav_open(),
+                        nav_width,
+                        onclose: move |_| nav_open.set(!nav_open()),
+                    }
+                }
+            }
+            if !nav_open() {
+                div { class: "fixed left-0 top-1/2 -translate-y-1/2 z-20 w-12 h-20 select-none rounded-r-lg shadow-lg z-[50]",
+                    button {
+                        class: "flex items-center justify-center w-full h-full text-sm text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 bg-gray-50 dark:bg-gray-800 rounded-r-lg transition-colors",
+                        onclick: move |_| nav_open.set(true),
+                        Icon {
+                            width: 24,
+                            height: 24,
+                            fill: "currentColor",
+                            icon: HiMenuAlt1,
+                            class: "w-6 h-6",
+                        }
+                    }
                 }
             }
             div { class: "max-w-2xl px-4 py-8 min-h-screen lg:mx-auto",
@@ -79,7 +97,23 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
                     button {
                         class: "text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors",
                         onclick: move |_| nav_open.set(!nav_open()),
-                        "{nav_label}"
+                        if nav_open() {
+                            Icon {
+                                width: 20,
+                                height: 20,
+                                fill: "currentColor",
+                                icon: HiChevronLeft,
+                                class: "w-5 h-5 mr-1",
+                            }
+                        } else {
+                            Icon {
+                                width: 20,
+                                height: 20,
+                                fill: "currentColor",
+                                icon: HiMenuAlt1,
+                                class: "w-5 h-5 mr-1",
+                            }
+                        }
                     }
                 }
                 match article() {
