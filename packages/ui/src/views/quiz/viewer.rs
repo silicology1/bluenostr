@@ -24,6 +24,7 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
 
     let npub_for_fetch = npub.clone();
     let slug_for_fetch = slug.clone();
+    let nav_width = use_signal(|| 200.0);
     let article = use_resource(move || {
         let _ = refresh();
         let npub = npub_for_fetch.clone();
@@ -64,15 +65,23 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
     }
 
     rsx! {
-        div { class: "flex w-full",
+        div { class: "relative w-full min-h-screen",
             if let Some(Ok(article)) = article() {
                 ChapterNav {
                     article,
                     open: nav_open(),
+                    nav_width,
                     onclose: move |_| nav_open.set(!nav_open()),
                 }
             }
-            div { class: "max-w-2xl mx-auto px-4 py-8",
+            div { class: "max-w-2xl px-4 py-8 min-h-screen lg:mx-auto",
+                div { class: "flex justify-end mb-4",
+                    button {
+                        class: "text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors",
+                        onclick: move |_| nav_open.set(!nav_open()),
+                        "{nav_label}"
+                    }
+                }
                 match article() {
                     None => rsx! {
                         p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8", "Loading quiz…" }
@@ -90,13 +99,6 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
                         }
                     },
                     Some(Ok(article)) => rsx! {
-                        div { class: "flex justify-end mb-4",
-                            button {
-                                class: "text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors",
-                                onclick: move |_| nav_open.set(!nav_open()),
-                                "{nav_label}"
-                            }
-                        }
                         ArticleBody { key: "{npub}/{slug}", article }
                     },
                 }

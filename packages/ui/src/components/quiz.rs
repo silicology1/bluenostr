@@ -379,6 +379,7 @@ fn scroll_to(id: &str) {
 pub fn ChapterNav(
     article: QuizArticle,
     open: bool,
+    nav_width: Signal<f32>,
     onclose: EventHandler<()>,
 ) -> Element {
     let entries = chapter_entries(&article);
@@ -388,13 +389,12 @@ pub fn ChapterNav(
     } else {
         entries.into_iter().filter(|(_, _, is_quiz)| !is_quiz).collect()
     };
-    let mut nav_width = use_signal(|| 200.0);
     let mut dragging = use_signal(|| false);
     let mut start_x = use_signal(|| 0.0);
     let mut start_width = use_signal(|| 200.0);
 
     let aside_base = if open {
-        "block shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto relative"
+        "fixed inset-y-0 left-0 z-20 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto overscroll-y-contain"
     } else {
         "hidden"
     };
@@ -419,6 +419,11 @@ pub fn ChapterNav(
 
     rsx! {
         aside { class: aside_base, style: format!("width: {:.0}px", nav_width()),
+            button {
+                class: "w-full flex justify-end text-xs text-gray-500 dark:text-gray-400 hover:underline mb-3",
+                onclick: move |_| onclose.call(()),
+                "Hide navigation"
+            }
             h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
                 "Chapters"
             }
@@ -426,11 +431,6 @@ pub fn ChapterNav(
                 class: "w-full flex justify-end text-xs text-purple-600 dark:text-purple-400 hover:underline mb-3",
                 onclick: move |_| show_quizzes.set(!show_quizzes()),
                 "{quiz_label}"
-            }
-            button {
-                class: "w-full flex justify-end text-xs text-gray-500 dark:text-gray-400 hover:underline mb-3",
-                onclick: move |_| onclose.call(()),
-                "Hide navigation"
             }
             div {
                 class: "absolute right-0 top-0 bottom-0 w-1.5 bg-gray-300 dark:bg-gray-600 hover:bg-gray-400 dark:hover:bg-gray-400 cursor-ew-resize z-10 select-none",

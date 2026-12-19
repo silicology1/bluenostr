@@ -547,6 +547,9 @@
   .inset-0 {
     inset: calc(var(--spacing) * 0);
   }
+  .inset-y-0 {
+    inset-block: calc(var(--spacing) * 0);
+  }
   .-top-1 {
     top: calc(var(--spacing) * -1);
   }
@@ -612,12 +615,6 @@
     @media (width >= 96rem) {
       max-width: 96rem;
     }
-  }
-  .m-0 {
-    margin: calc(var(--spacing) * 0);
-  }
-  .m-9 {
-    margin: calc(var(--spacing) * 9);
   }
   .mx-auto {
     margin-inline: auto;
@@ -802,14 +799,8 @@
   .w-52 {
     width: calc(var(--spacing) * 52);
   }
-  .w-64 {
-    width: calc(var(--spacing) * 64);
-  }
   .w-80 {
     width: calc(var(--spacing) * 80);
-  }
-  .w-auto {
-    width: auto;
   }
   .w-full {
     width: 100%;
@@ -823,9 +814,6 @@
   .max-w-\[90vw\] {
     max-width: 90vw;
   }
-  .max-w-\[480px\] {
-    max-width: 480px;
-  }
   .max-w-md {
     max-width: var(--container-md);
   }
@@ -837,9 +825,6 @@
   }
   .min-w-\[16px\] {
     min-width: 16px;
-  }
-  .min-w-\[200px\] {
-    min-width: 200px;
   }
   .flex-1 {
     flex: 1;
@@ -982,6 +967,9 @@
   }
   .overflow-y-auto {
     overflow-y: auto;
+  }
+  .overscroll-y-contain {
+    overscroll-behavior-y: contain;
   }
   .rounded {
     border-radius: 0.25rem;
@@ -1724,6 +1712,11 @@
   .sm\:flex-row {
     @media (width >= 40rem) {
       flex-direction: row;
+    }
+  }
+  .lg\:mx-auto {
+    @media (width >= 64rem) {
+      margin-inline: auto;
     }
   }
   .lg\:block {
