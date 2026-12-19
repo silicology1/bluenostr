@@ -34,8 +34,16 @@ impl Session {
         let client = Client::new(keys.clone());
         let relays = [
             "wss://relay.damus.io",
+            "wss://offchain.pub",
             "wss://nos.lol",
+            "wss://purplepag.es",
             "wss://relay.primal.net",
+            "wss://relay.snort.social",
+            "wss://nostr.bitcoiner.social",
+            "wss://nostr.mom",
+            "wss://relay.nostr.info",
+            "wss://relay.nos.social",
+            "wss://purplerelay.com",
         ];
         for relay in relays {
             let _ = client.add_relay(relay).await;
