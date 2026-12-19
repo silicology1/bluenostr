@@ -407,6 +407,13 @@ pub fn ChapterNav(
         start_x.set(e.client_coordinates().x as f32);
         start_width.set(nav_width());
     };
+    let start_drag_touch = move |e: Event<TouchData>| {
+        dragging.set(true);
+        if let Some(touch) = e.touches().first() {
+            start_x.set(touch.client_coordinates().x as f32);
+        }
+        start_width.set(nav_width());
+    };
     let do_drag = move |e: Event<MouseData>| {
         if dragging() {
             let dx = e.client_coordinates().x as f32 - start_x();
@@ -414,7 +421,19 @@ pub fn ChapterNav(
             nav_width.set(w);
         }
     };
+    let do_drag_touch = move |e: Event<TouchData>| {
+        if dragging() {
+            if let Some(touch) = e.touches().first() {
+                let dx = touch.client_coordinates().x as f32 - start_x();
+                let w = f32::clamp(start_width() + dx, 150.0, 600.0);
+                nav_width.set(w);
+            }
+        }
+    };
     let end_drag = move |_: Event<MouseData>| {
+        dragging.set(false);
+    };
+    let end_drag_touch = move |_: Event<TouchData>| {
         dragging.set(false);
     };
 
@@ -459,8 +478,9 @@ pub fn ChapterNav(
                 }
             }
             div {
-                class: "absolute right-2 top-0 bottom-0 w-2 bg-gray-400 dark:bg-gray-500 hover:bg-gray-300 dark:hover:bg-gray-400 cursor-ew-resize z-[30] select-none border-l border-gray-300 dark:border-gray-700",
+                class: "absolute right-2 top-0 bottom-0 w-2 bg-gray-400 dark:bg-gray-500 hover:bg-gray-300 dark:hover:bg-gray-400 cursor-ew-resize z-[30] select-none border-l border-gray-300 dark:border-gray-700 touch-none",
                 onmousedown: start_drag,
+                ontouchstart: start_drag_touch,
             }
             div { class: "space-y-1",
                 for (id, label, is_quiz) in visible {
@@ -480,9 +500,11 @@ pub fn ChapterNav(
         }
         if dragging() {
             div {
-                class: "fixed inset-0 z-[60] cursor-ew-resize select-none",
+                class: "fixed inset-0 z-[60] cursor-ew-resize select-none touch-none",
                 onmousemove: do_drag,
+                ontouchmove: do_drag_touch,
                 onmouseup: end_drag,
+                ontouchend: end_drag_touch,
             }
         }
     }
