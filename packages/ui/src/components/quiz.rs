@@ -372,23 +372,35 @@ fn scroll_to(id: &str) {
 }
 
 /// Left-side chapter navigation for a quiz article: every section and quiz in
-/// article order; clicking an entry scrolls to it.
+/// article order; clicking an entry scrolls to it. Quizzes hidden by default.
 #[component]
 pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
     let entries = chapter_entries(&article);
+    let mut show_quizzes = use_signal(|| false);
+    let visible: Vec<_> = if show_quizzes() {
+        entries.clone()
+    } else {
+        entries.into_iter().filter(|(_, _, is_quiz)| !is_quiz).collect()
+    };
     let aside_class = if open {
         "block w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto"
     } else {
         "hidden"
     };
+    let quiz_label = if show_quizzes() { "Hide quizs" } else { "Show quizs" };
 
     rsx! {
         aside { class: aside_class,
             h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
                 "Chapters"
             }
+            button {
+                class: "w-full flex justify-end text-xs text-purple-600 dark:text-purple-400 hover:underline mb-3",
+                onclick: move |_| show_quizzes.set(!show_quizzes()),
+                "{quiz_label}"
+            }
             div { class: "space-y-1",
-                for (id, label, is_quiz) in entries {
+                for (id, label, is_quiz) in visible {
                     button {
                         class: "w-full flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-300 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors",
                         onclick: move |_| scroll_to(&id),
