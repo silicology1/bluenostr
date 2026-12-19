@@ -10,4 +10,4 @@ pub use nav::Nav;
 pub use note_card::NoteCard;
 pub use notifications::NotificationBell;
 pub use page_meta::PageMeta;
-pub use quiz::{ArticleBody, Markdown, QuizBlock};
+pub use quiz::{ArticleBody, ChapterNav, Markdown, QuizBlock};

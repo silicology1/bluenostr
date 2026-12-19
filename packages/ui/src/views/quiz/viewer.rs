@@ -7,7 +7,7 @@ use api::hooks::use_session;
 use api::quiz::{anonymous_client, fetch_quiz_toml};
 use api::Session;
 
-use crate::components::ArticleBody;
+use crate::components::{ArticleBody, ChapterNav};
 
 /// Anonymous quiz viewer: `/quiz/:npub/:slug`.
 ///
@@ -19,6 +19,8 @@ use crate::components::ArticleBody;
 pub fn QuizViewer(npub: String, slug: String) -> Element {
     let session_data = use_session();
     let mut refresh = use_signal(|| 0usize);
+    let mut nav_open = use_signal(|| true);
+    let nav_label = if nav_open() { "Hide navigation" } else { "Show navigation" };
 
     let npub_for_fetch = npub.clone();
     let slug_for_fetch = slug.clone();
@@ -62,26 +64,38 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
     }
 
     rsx! {
-        div { class: "max-w-2xl mx-auto px-4 py-8",
-            match article() {
-                None => rsx! {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8", "Loading quiz…" }
-                },
-                Some(Err(e)) => rsx! {
-                    div { class: "text-center py-8",
-                        div { class: "mb-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3",
-                            "{e}"
+        div { class: "flex w-full",
+            if let Some(Ok(article)) = article() {
+                ChapterNav { article, open: nav_open() }
+            }
+            div { class: "max-w-2xl mx-auto px-4 py-8",
+                match article() {
+                    None => rsx! {
+                        p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8", "Loading quiz…" }
+                    },
+                    Some(Err(e)) => rsx! {
+                        div { class: "text-center py-8",
+                            div { class: "mb-4 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3",
+                                "{e}"
+                            }
+                            button {
+                                class: "text-sm text-purple-600 dark:text-purple-400 hover:underline",
+                                onclick: move |_| refresh.set(refresh() + 1),
+                                "Retry"
+                            }
                         }
-                        button {
-                            class: "text-sm text-purple-600 dark:text-purple-400 hover:underline",
-                            onclick: move |_| refresh.set(refresh() + 1),
-                            "Retry"
+                    },
+                    Some(Ok(article)) => rsx! {
+                        div { class: "flex justify-end mb-4",
+                            button {
+                                class: "text-sm text-gray-500 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 transition-colors",
+                                onclick: move |_| nav_open.set(!nav_open()),
+                                "{nav_label}"
+                            }
                         }
-                    }
-                },
-                Some(Ok(article)) => rsx! {
-                    ArticleBody { key: "{npub}/{slug}", article }
-                },
+                        ArticleBody { key: "{npub}/{slug}", article }
+                    },
+                }
             }
         }
     }

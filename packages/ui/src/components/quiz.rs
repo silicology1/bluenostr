@@ -255,10 +255,12 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
         match part {
             ArticlePart::Section(_) => {
                 let section = &article.sections[section_idx];
+                let section_id = format!("sec-{section_idx}");
                 parts.push(rsx! {
                     div {
                         class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
                         key: "section-{section_idx}",
+                        id: section_id,
                         h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
                             "{section.title}"
                         }
@@ -269,12 +271,15 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
             }
             ArticlePart::Quiz(_) => {
                 let quiz = &article.quizzes[quiz_idx];
+                let quiz_id = format!("quiz-{quiz_idx}");
                 parts.push(rsx! {
-                    QuizBlock {
-                        key: "quiz-{quiz.id}",
-                        quiz: quiz.clone(),
-                        correct,
-                        answered,
+                    div { id: quiz_id,
+                        QuizBlock {
+                            key: "quiz-{quiz.id}",
+                            quiz: quiz.clone(),
+                            correct,
+                            answered,
+                        }
                     }
                 });
                 quiz_idx += 1;
@@ -330,6 +335,69 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                 } else {
                     p { class: "text-sm text-gray-500 dark:text-gray-400 mb-8",
                         "Progress: {answered()} of {total} answered · {correct()} correct"
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Sections and quizzes in document order, paired with the DOM id each part
+/// renders under (see [`ArticleBody`]), so nav clicks can scroll to them.
+fn chapter_entries(article: &QuizArticle) -> Vec<(String, String, bool)> {
+    let mut entries = Vec::new();
+    for part in article.ordered_parts() {
+        match part {
+            ArticlePart::Section(i) => entries.push((
+                format!("sec-{i}"),
+                article.sections[i].title.clone(),
+                false,
+            )),
+            ArticlePart::Quiz(i) => entries.push((
+                format!("quiz-{i}"),
+                article.quizzes[i].title.clone(),
+                true,
+            )),
+        }
+    }
+    entries
+}
+
+/// Smooth-scrolls the browser to the element with `id`.
+fn scroll_to(id: &str) {
+    let js = format!(
+        "document.getElementById('{id}').scrollIntoView({{behavior:'smooth', block:'start'}});"
+    );
+    document::eval(&js);
+}
+
+/// Left-side chapter navigation for a quiz article: every section and quiz in
+/// article order; clicking an entry scrolls to it.
+#[component]
+pub fn ChapterNav(article: QuizArticle, open: bool) -> Element {
+    let entries = chapter_entries(&article);
+    let aside_class = if open {
+        "block w-64 shrink-0 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 p-4 overflow-y-auto"
+    } else {
+        "hidden"
+    };
+
+    rsx! {
+        aside { class: aside_class,
+            h2 { class: "text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3",
+                "Chapters"
+            }
+            div { class: "space-y-1",
+                for (id, label, is_quiz) in entries {
+                    button {
+                        class: "w-full flex items-center gap-2 text-left text-sm text-gray-700 dark:text-gray-300 rounded-lg px-2 py-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors",
+                        onclick: move |_| scroll_to(&id),
+                        if is_quiz {
+                            span { class: "text-xs font-medium text-purple-600 dark:text-purple-400 shrink-0",
+                                "Quiz"
+                            }
+                        }
+                        span { class: "truncate", "{label}" }
                     }
                 }
             }
