@@ -9,6 +9,35 @@ use api::quiz::{render_markdown, shuffled_options, ArticlePart, Question, Quiz, 
 
 const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
 
+/// Renders any pending KaTeX math elements on the page, retrying until the
+/// KaTeX script has loaded. Safe to call repeatedly: already-rendered
+/// elements are skipped. Exposed as `window.__renderQuizMath` so components
+/// whose HTML is replaced dynamically can re-run it after a re-render.
+const RENDER_MATH_JS: &str = r#"
+(function() {
+    function renderMath() {
+        if (!window.katex) {
+            if (!window.__quizMathRetrying) {
+                window.__quizMathRetrying = true;
+                setTimeout(function() {
+                    window.__quizMathRetrying = false;
+                    renderMath();
+                }, 100);
+            }
+            return;
+        }
+        document.querySelectorAll('[data-math-style]').forEach(function(el) {
+            if (el.dataset.katexRendered === 'true') return;
+            var display = el.getAttribute('data-math-style') === 'display';
+            katex.render(el.textContent, el, { displayMode: display, throwOnError: false });
+            el.dataset.katexRendered = 'true';
+        });
+    }
+    window.__renderQuizMath = renderMath;
+    renderMath();
+})();
+"#;
+
 /// Renders Markdown source as sanitized HTML.
 ///
 /// All HTML goes through `api::quiz::render_markdown` (comrak with
@@ -21,26 +50,12 @@ const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
 #[component]
 pub fn Markdown(source: String) -> Element {
     let html = render_markdown(&source);
-    let katex_js = r#"
-(function renderMath() {
-    if (!window.katex) {
-        setTimeout(renderMath, 100);
-        return;
-    }
-    document.querySelectorAll('[data-math-style]').forEach(function(el) {
-        if (el.dataset.katexRendered) return;
-        var display = el.getAttribute('data-math-style') === 'display';
-        katex.render(el.textContent, el, { displayMode: display, throwOnError: false });
-        el.dataset.katexRendered = 'true';
-    });
-})();
-"#;
     rsx! {
         document::Link { rel: "stylesheet", href: QUIZ_CSS }
         document::Stylesheet { href: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" }
         document::Script { src: "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" }
         div { class: "quiz-prose", dangerous_inner_html: "{html}" }
-        script { {katex_js} }
+        script { {RENDER_MATH_JS} }
     }
 }
 
@@ -66,6 +81,15 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
     let mut selected = use_signal(HashSet::<usize>::new);
     let mut submitted = use_signal(|| false);
     let is_submitted = submitted();
+
+    // Toggling a checkbox changes the marker glyph inside the option's
+    // `dangerous_inner_html`, which replaces the DOM node and discards the
+    // KaTeX-rendered content. Re-run math rendering after the update.
+    use_effect(move || {
+        let _ = selected();
+        let _ = submitted();
+        document::eval(RENDER_MATH_JS);
+    });
 
     let correct_set: HashSet<usize> = options()
         .iter()
