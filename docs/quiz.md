@@ -46,6 +46,7 @@ Routes:
 | `/quizzes` | anyone; login to list your own | Quiz library: open a quiz by link/npub+slug, browse your published quizzes |
 | `/quiz/upload` | anyone (preview); login to publish | Author + preview + publish a quiz TOML |
 | `/quiz/:npub/:slug` | anyone, no login | Read sections and play quizzes |
+| `/quiz/:npub/:slug/study-notes` | anyone, no login | View only the sections' `study_short_notes` (Markdown + LaTeX); PDF download on desktop/mobile |
 
 ## TOML format
 
@@ -75,6 +76,11 @@ Newton's laws explain how objects move
 and how forces affect their motion.
 
 Motion depends on the forces acting on an object.
+'''
+
+study_short_notes = '''
+Key idea: $F = ma$, where $F$ is the net force,
+$m$ is the mass, and $a$ is the acceleration.
 '''
 
 
@@ -264,6 +270,7 @@ unless acted upon by an external force.
 | `title` | yes | Section heading |
 | `short_notes` | no | Short Markdown notes shown in a callout above the section body |
 | `markdown` | yes | Full Markdown body (headings, lists, code fences, tables…) |
+| `study_short_notes` | no | Study notes shown on a **separate** study-notes page (`/quiz/:npub/:slug/study-notes`) with Markdown + LaTeX rendering and a PDF download link on desktop/mobile (omitted from the web build to keep wasm small). Not shown in the quiz view. |
 
 ### `[[quizzes]]` and `[[quizzes.questions]]`
 

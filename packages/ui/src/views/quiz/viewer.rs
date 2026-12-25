@@ -132,9 +132,14 @@ pub fn QuizViewer(npub: String, slug: String) -> Element {
                             }
                         }
                     },
-                    Some(Ok(article)) => rsx! {
-                        ArticleBody { key: "{npub}/{slug}", article }
-                    },
+                    Some(Ok(article)) => {
+                        let study_notes_href = article
+                            .has_study_short_notes()
+                            .then(|| format!("/quiz/{npub}/{slug}/study-notes"));
+                        rsx! {
+                            ArticleBody { key: "{npub}/{slug}", article, study_notes_href }
+                        }
+                    }
                 }
             }
         }

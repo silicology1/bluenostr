@@ -2,11 +2,11 @@
 
 use std::collections::HashSet;
 
-use base64::{engine::general_purpose::STANDARD, Engine as _};
 use dioxus::prelude::*;
 use dioxus_free_icons::{icons::hi_outline_icons::{HiChevronDown, HiChevronLeft, HiChevronUp, HiMenuAlt1}, Icon};
 
 use api::quiz::{render_markdown, shuffled_options, ArticlePart, Question, Quiz, QuizArticle};
+use api::use_file_saver;
 
 const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
 
@@ -365,19 +365,26 @@ pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) ->
 /// Remount (via `key` from the parent) to reset quiz state — e.g. when
 /// navigating to a different article or editing the upload preview.
 #[component]
-pub fn ArticleBody(article: QuizArticle) -> Element {
+pub fn ArticleBody(
+    article: QuizArticle,
+    #[props(default)] study_notes_href: Option<String>,
+) -> Element {
     let correct = use_signal(|| 0usize);
     let answered = use_signal(|| 0usize);
     let total = article.scored_question_count();
     let meta = article.article.clone();
+    let saver = use_file_saver();
+    let mut download_error = use_signal(|| Option::<String>::None);
     let download_name = format!("{}.toml", meta.slug);
-    let download_href = if article.raw_toml.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "data:text/plain;charset=utf-8;base64,{}",
-            STANDARD.encode(article.raw_toml.as_bytes())
-        )
+    let has_download = !article.raw_toml.is_empty();
+    let download_toml = {
+        let saver = saver.clone();
+        let download_name = download_name.clone();
+        let raw_toml = article.raw_toml.clone();
+        move |_| match saver.save(&download_name, "text/plain", raw_toml.as_bytes()) {
+            Ok(()) => download_error.set(None),
+            Err(e) => download_error.set(Some(e)),
+        }
     };
 
     let mut parts: Vec<Element> = Vec::with_capacity(article.sections.len() + article.quizzes.len());
@@ -436,12 +443,20 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                     h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100",
                         "{meta.title}"
                     }
-                    if !download_href.is_empty() {
-                        a {
-                            class: "shrink-0 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950 hover:bg-purple-100 dark:hover:bg-purple-900 transition-colors",
-                            href: "{download_href}",
-                            download: "{download_name}",
-                            "Download TOML"
+                    div { class: "flex items-center gap-2 shrink-0",
+                        if let Some(href) = study_notes_href {
+                            Link {
+                                class: "text-xs font-medium px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-800 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors",
+                                to: href,
+                                "Study notes"
+                            }
+                        }
+                        if has_download {
+                            button {
+                                class: "text-xs font-medium px-2.5 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950 hover:bg-purple-100 dark:hover:bg-purple-900 transition-colors",
+                                onclick: download_toml,
+                                "Download TOML"
+                            }
                         }
                     }
                 }
@@ -458,6 +473,12 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                     span { class: "px-2 py-0.5 bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 rounded-full",
                         "by {meta.author}"
                     }
+                }
+            }
+
+            if let Some(err) = download_error() {
+                p { class: "text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 rounded-lg p-3 mb-4",
+                    "{err}"
                 }
             }
 

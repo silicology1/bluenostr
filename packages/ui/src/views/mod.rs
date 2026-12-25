@@ -14,4 +14,4 @@ pub use collaboration::{CollaborationAgreements, CollaborationCommitmentForm, Co
 pub use feed::{Following, Home, Post, Public, Thread};
 pub use lists::{CuratedFeedPage, MyFeedsHome, MyListEditor, MyListHome};
 pub use profile::{Followers, FollowingUsers, Profile};
-pub use quiz::{QuizHome, QuizUpload, QuizViewer};
+pub use quiz::{QuizHome, QuizStudyNotes, QuizUpload, QuizViewer};

@@ -3,14 +3,15 @@ use std::sync::Arc;
 use dioxus::prelude::*;
 
 use api::hooks::{provide_notifications, provide_profile_cache, provide_redirect_target};
-use api::{provide_crypto, provide_session};
+use api::{provide_crypto, provide_file_saver, provide_session};
 use ui::{
     CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage,
     Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Nav,
-    Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizUpload,
+    Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizStudyNotes, QuizUpload,
     QuizViewer, Styles, Thread, Unlock,
 };
 
+mod download;
 mod login;
 mod storage;
 
@@ -64,6 +65,8 @@ enum Route {
         QuizHome {},
         #[route("/quiz/:npub/:slug")]
         QuizViewer { npub: String, slug: String },
+        #[route("/quiz/:npub/:slug/study-notes")]
+        QuizStudyNotes { npub: String, slug: String },
 }
 
 fn main() {
@@ -83,6 +86,7 @@ fn App() -> Element {
 
     provide_session(storage::DesktopStorage::new());
     provide_crypto(Arc::new(login::DesktopCrypto::new()));
+    provide_file_saver(Arc::new(download::DesktopFileSaver::new()));
     provide_profile_cache();
     provide_redirect_target();
     provide_notifications();

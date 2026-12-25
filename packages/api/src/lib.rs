@@ -9,11 +9,15 @@
 //! platform crate.
 
 pub mod crypto;
+pub mod download;
 pub mod hooks;
 pub mod quiz;
+#[cfg(not(target_arch = "wasm32"))]
+mod quiz_pdf;
 pub mod storage;
 
 pub use crypto::{provide_crypto, use_crypto, Crypto, EncryptedBlob};
+pub use download::{provide_file_saver, use_file_saver, FileSaver};
 pub use hooks::{
     bookmarks::*,
     curated_list::*,

@@ -39,4 +39,4 @@ pub use constants::{APP_DESCRIPTION, APP_NAME, APP_TITLE};
 pub use components::{ArticleBody, ChapterNav, LinkPreview, Markdown, Nav, NoteCard, NotificationBell, PageMeta, QuizBlock};
 pub use hero::Hero;
 pub use navbar::Navbar;
-pub use views::{Blog, CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage, Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizUpload, QuizViewer, Thread, Unlock};
+pub use views::{Blog, CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage, Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizStudyNotes, QuizUpload, QuizViewer, Thread, Unlock};

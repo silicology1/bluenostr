@@ -42,6 +42,11 @@ pub const ARTICLE_KIND: Kind = Kind::Custom(2318);
 /// Hard cap on TOML size, enforced on upload and on download from relays.
 pub const MAX_TOML_BYTES: usize = 256 * 1024;
 
+/// Whether study-notes PDF export is available on this platform. PDF
+/// generation uses `mdxport`/Typst and is only built for desktop and mobile;
+/// the web build omits it to keep the wasm bundle small.
+pub const STUDY_NOTES_PDF_SUPPORTED: bool = cfg!(not(target_arch = "wasm32"));
+
 /// The only `[article].version` this build understands.
 pub const SUPPORTED_VERSION: u32 = 1;
 
@@ -90,6 +95,20 @@ pub struct Section {
     #[serde(default)]
     pub short_notes: Option<String>,
     pub markdown: String,
+    /// Optional study notes shown on a separate study-notes page (never in
+    /// the quiz view). Supports Markdown and LaTeX math.
+    #[serde(default)]
+    pub study_short_notes: Option<String>,
+}
+
+impl Section {
+    /// Non-empty `study_short_notes`, if present.
+    pub fn study_notes(&self) -> Option<&str> {
+        self.study_short_notes
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -185,6 +204,61 @@ impl QuizArticle {
             .filter(|q| !q.is_open_ended())
             .map(|q| q.questions.len())
             .sum()
+    }
+
+    /// Whether any section has non-empty `study_short_notes`.
+    pub fn has_study_short_notes(&self) -> bool {
+        self.sections.iter().any(|s| s.study_notes().is_some())
+    }
+
+    /// Combined Markdown for the study-notes page/PDF: only
+    /// `study_short_notes` from sections that define them, with each
+    /// section title as a heading. `short_notes` and `markdown` are
+    /// intentionally excluded.
+    pub fn study_short_notes_markdown(&self) -> String {
+        let mut out = String::new();
+        for section in &self.sections {
+            let Some(notes) = section.study_notes() else {
+                continue;
+            };
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            let title = section.title.trim();
+            if !title.is_empty() {
+                out.push_str("## ");
+                out.push_str(title);
+                out.push_str("\n\n");
+            }
+            out.push_str(notes);
+        }
+        out
+    }
+
+    /// Render the study short notes to PDF bytes using `mdxport`.
+    ///
+    /// Only available on desktop/mobile; the web build does not compile the
+    /// PDF stack and returns an error instead.
+    pub fn study_short_notes_pdf(&self) -> Result<Vec<u8>, String> {
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = self;
+            return Err("PDF export is not available on web.".into());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let markdown = self.study_short_notes_markdown();
+            if markdown.trim().is_empty() {
+                return Err("This article has no study notes to export.".into());
+            }
+            let options = mdxport::Options {
+                title: Some(self.article.title.clone()),
+                author: Some(self.article.author.clone()),
+                lang: Some(self.article.language.clone()),
+                ..Default::default()
+            };
+            crate::quiz_pdf::markdown_to_pdf(&markdown, &options)
+        }
     }
 
     /// Sections and quizzes interleaved in TOML declaration order.
@@ -1016,6 +1090,44 @@ answer = 0
         // Sections without short_notes continue to work.
         let without_notes = parse_quiz_toml(SAMPLE).expect("missing short_notes should parse");
         assert_eq!(without_notes.sections[0].short_notes, None);
+    }
+
+    #[test]
+    fn parses_optional_section_study_short_notes() {
+        let with_study = SAMPLE.replace(
+            "title = \"Introduction\"\nmarkdown = \"\"\"",
+            "title = \"Introduction\"\nstudy_short_notes = \"\"\"\nKey formula: $E = mc^2$\n\"\"\"\nmarkdown = \"\"\"",
+        );
+        let article = parse_quiz_toml(&with_study).expect("study_short_notes should parse");
+        assert!(article.has_study_short_notes());
+        assert_eq!(
+            article.sections[0].study_notes(),
+            Some("Key formula: $E = mc^2$")
+        );
+        assert_eq!(article.sections[1].study_notes(), None);
+
+        let combined = article.study_short_notes_markdown();
+        assert!(combined.contains("Key formula: $E = mc^2$"));
+        assert!(combined.contains("## Introduction"));
+        // Only study_short_notes are included, not the section body.
+        assert!(!combined.contains("Newton's laws explain how objects move"));
+        assert!(!combined.contains("Law of Inertia"));
+
+        // Sections without study_short_notes continue to work.
+        let without_study = parse_quiz_toml(SAMPLE).expect("missing study notes should parse");
+        assert!(!without_study.has_study_short_notes());
+        assert_eq!(without_study.study_short_notes_markdown(), "");
+    }
+
+    #[test]
+    fn study_short_notes_render_to_pdf() {
+        let with_study = SAMPLE.replace(
+            "title = \"Introduction\"\nmarkdown = \"\"\"",
+            "title = \"Introduction\"\nstudy_short_notes = \"\"\"\nKey formula: $E = mc^2$\n\"\"\"\nmarkdown = \"\"\"",
+        );
+        let article = parse_quiz_toml(&with_study).unwrap();
+        let pdf = article.study_short_notes_pdf().expect("PDF should render");
+        assert!(pdf.starts_with(b"%PDF"), "unexpected PDF header");
     }
 
     #[test]

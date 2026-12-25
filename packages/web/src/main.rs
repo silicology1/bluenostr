@@ -1,19 +1,20 @@
 #![allow(non_snake_case)]
 
+mod download;
 mod login;
 mod storage;
 use crate::document::eval;
 use crate::login::WebCrypto;
 use crate::storage::WebStorage;
 use api::hooks::{provide_notifications, provide_profile_cache, provide_redirect_target};
-use api::{provide_crypto, provide_session};
+use api::{provide_crypto, provide_file_saver, provide_session};
 use std::sync::Arc;
 use ui::constants::{APP_DESCRIPTION, APP_TITLE};
 use ui::{
     CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage,
     Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Nav,
     PageMeta, Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome,
-    QuizUpload, QuizViewer, Thread, Unlock,
+    QuizStudyNotes, QuizUpload, QuizViewer, Thread, Unlock,
 };
 
 use dioxus::prelude::*;
@@ -31,6 +32,7 @@ fn App() -> Element {
     use_context_provider(|| theme);
     provide_session(WebStorage::new());
     provide_crypto(Arc::new(WebCrypto::new()));
+    provide_file_saver(Arc::new(download::WebFileSaver::new()));
     provide_profile_cache();
     provide_redirect_target();
     provide_notifications();
@@ -113,6 +115,8 @@ enum Route {
         QuizHome {},
         #[route("/quiz/:npub/:slug")]
         QuizViewer { npub: String, slug: String },
+        #[route("/quiz/:npub/:slug/study-notes")]
+        QuizStudyNotes { npub: String, slug: String },
 }
 
 #[component]
