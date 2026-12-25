@@ -73,18 +73,18 @@ Motion depends on the forces acting on an object.
 
 
 [[quizzes]]
-id = "quiz-1"
+id = "intro-quiz-1"
 title = "Understanding Inertia"
 type = "single_choice"
 
 [[quizzes.questions]]
 id = "q1"
-question = "What happens when no external force acts on an object?"
+question = '''What happens when no external force acts on an object?'''
 options = [
-    "It always stops",
-    "It maintains its state of motion",
-    "It accelerates",
-    "It changes direction"
+    '''It always stops''',
+    '''It maintains its state of motion''',
+    '''It accelerates''',
+    '''It changes direction'''
 ]
 answer = 1
 introduction = '''Short markdown introduction at top of quiz'''
@@ -92,25 +92,44 @@ explanation = '''This is Newton's first law of motion written in markdown'''
 
 [[quizzes.questions]]
 id = "q2"
-question = "What happens when no external force acts on an object?"
+question = '''What happens when no external force acts on an object?'''
 options = [
-    "It always stops",
-    "It maintains its state of motion",
-    "It accelerates",
-    "It changes direction"
+    '''It always stops''',
+    '''It maintains its state of motion''',
+    '''It accelerates''',
+    '''It changes direction'''
 ]
 answer = 1
 introduction = '''Short markdown introduction at top of quiz'''
 explanation = '''This is Newton's first law of motion written in markdown'''
 
 [[quizzes]]
-id = "quiz-4"
+id = "intro-quiz-2"
+title = "Forces Around You"
+type = "multiple_choice"
+
+[[quizzes.questions]]
+id = "q2"
+question = '''Which of the following are forces?'''
+options = [
+    '''Gravity''',
+    '''Temperature''',
+    '''Friction''',
+    '''Colour'''
+]
+answer = [0, 2]
+introduction = '''**Select all that apply.**'''
+explanation = '''Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force.'''
+
+
+[[quizzes]]
+id = "intro-quiz-3"
 title = "Understanding Newton's First Law"
 type = "open_ended"
 
 [[quizzes.questions]]
 id = "q1"
-question = "Why does a passenger move forward when a moving bus suddenly stops?"
+question = '''Why does a passenger move forward when a moving bus suddenly stops?'''
 
 introduction = '''
 Think about Newton's first law of motion
@@ -130,6 +149,7 @@ An object in motion tends to remain in motion
 unless acted upon by an external force.
 '''
 
+
 [[sections]]
 title = "First Law"
 markdown = '''
@@ -140,31 +160,63 @@ motion unless acted upon by an external force.
 '''
 
 [[quizzes]]
-id = "quiz-2"
+id = "firstlaw-quiz-1"
+title = "Understanding Inertia"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q1"
+question = '''What happens when no external force acts on an object?'''
+options = [
+    '''It always stops''',
+    '''It maintains its state of motion''',
+    '''It accelerates''',
+    '''It changes direction'''
+]
+answer = 1
+introduction = '''Short markdown introduction at top of quiz'''
+explanation = '''This is Newton's first law of motion written in markdown'''
+
+[[quizzes.questions]]
+id = "q2"
+question = '''What happens when no external force acts on an object?'''
+options = [
+    '''It always stops''',
+    '''It maintains its state of motion''',
+    '''It accelerates''',
+    '''It changes direction'''
+]
+answer = 1
+introduction = '''Short markdown introduction at top of quiz'''
+explanation = '''This is Newton's first law of motion written in markdown'''
+
+[[quizzes]]
+id = "firstlaw-quiz-2"
 title = "Forces Around You"
 type = "multiple_choice"
 
 [[quizzes.questions]]
 id = "q2"
-question = "Which of the following are forces?"
+question = '''Which of the following are forces?'''
 options = [
-    "Gravity",
-    "Temperature",
-    "Friction",
-    "Colour"
+    '''Gravity''',
+    '''Temperature''',
+    '''Friction''',
+    '''Colour'''
 ]
 answer = [0, 2]
 introduction = '''**Select all that apply.**'''
 explanation = '''Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force.'''
 
+
 [[quizzes]]
-id = "quiz-3"
+id = "firstlaw-quiz-3"
 title = "Understanding Newton's First Law"
 type = "open_ended"
 
 [[quizzes.questions]]
 id = "q1"
-question = "Why does a passenger move forward when a moving bus suddenly stops?"
+question = '''Why does a passenger move forward when a moving bus suddenly stops?'''
 
 introduction = '''
 Think about Newton's first law of motion
