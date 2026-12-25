@@ -388,6 +388,10 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
             ArticlePart::Section(_) => {
                 let section = &article.sections[section_idx];
                 let section_id = format!("sec-{section_idx}");
+                let short_notes = section
+                    .short_notes
+                    .clone()
+                    .filter(|s| !s.trim().is_empty());
                 parts.push(rsx! {
                     div {
                         class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
@@ -395,6 +399,11 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                         id: section_id,
                         h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
                             "{section.title}"
+                        }
+                        if let Some(notes) = short_notes {
+                            div { class: "mb-4 rounded-lg border border-purple-200 dark:border-purple-900 bg-purple-50 dark:bg-purple-950/50 px-4 py-2",
+                                Markdown { source: notes }
+                            }
                         }
                         Markdown { source: section.markdown.clone() }
                     }

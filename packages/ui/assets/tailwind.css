@@ -1900,6 +1900,11 @@
       background-color: var(--color-purple-950);
     }
   }
+  .dark\:bg-purple-950\/50 {
+    &:where(.dark, .dark *) {
+      background-color: color-mix(in oklab, var(--color-purple-950) 50%, transparent);
+    }
+  }
   .dark\:bg-red-950 {
     &:where(.dark, .dark *) {
       background-color: var(--color-red-950);

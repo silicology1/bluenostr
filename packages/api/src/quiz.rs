@@ -86,6 +86,9 @@ pub struct ArticleMeta {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Section {
     pub title: String,
+    /// Optional short summary/bullet notes shown above the section body.
+    #[serde(default)]
+    pub short_notes: Option<String>,
     pub markdown: String,
 }
 
@@ -998,6 +1001,22 @@ question = "Pick one."
 options = ["a", "b"]
 answer = 0
 "#;
+
+    #[test]
+    fn parses_optional_section_short_notes() {
+        let with_notes = SAMPLE.replace(
+            "title = \"Introduction\"\nmarkdown = \"\"\"",
+            "title = \"Introduction\"\nshort_notes = \"\"\"\n- Key point one\n- Key point two\n\"\"\"\nmarkdown = \"\"\"",
+        );
+        let article = parse_quiz_toml(&with_notes).expect("short_notes should parse");
+        assert_eq!(
+            article.sections[0].short_notes.as_deref().map(str::trim),
+            Some("- Key point one\n- Key point two")
+        );
+        // Sections without short_notes continue to work.
+        let without_notes = parse_quiz_toml(SAMPLE).expect("missing short_notes should parse");
+        assert_eq!(without_notes.sections[0].short_notes, None);
+    }
 
     #[test]
     fn parses_open_ended_question() {

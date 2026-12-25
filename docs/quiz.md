@@ -61,6 +61,13 @@ version = 1
 
 [[sections]]
 title = "Introduction"
+
+short_notes = '''
+- Newton's laws explain how objects move.
+- Motion depends on the forces acting on an object.
+- Force can change an object's speed or direction.
+'''
+
 markdown = '''
 # Newton's Laws of Motion
 
@@ -255,6 +262,7 @@ unless acted upon by an external force.
 | Field | Required | Notes |
 |---|---|---|
 | `title` | yes | Section heading |
+| `short_notes` | no | Short Markdown notes shown in a callout above the section body |
 | `markdown` | yes | Full Markdown body (headings, lists, code fences, tables…) |
 
 ### `[[quizzes]]` and `[[quizzes.questions]]`
