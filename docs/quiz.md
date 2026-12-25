@@ -61,23 +61,16 @@ version = 1
 
 [[sections]]
 title = "Introduction"
-markdown = """
+markdown = '''
 # Newton's Laws of Motion
 
 Newton's laws explain how objects move
 and how forces affect their motion.
 
 Motion depends on the forces acting on an object.
-"""
+'''
 
-[[sections]]
-title = "First Law"
-markdown = """
-## Law of Inertia
 
-An object remains at rest or in uniform
-motion unless acted upon by an external force.
-"""
 
 [[quizzes]]
 id = "quiz-1"
@@ -94,8 +87,8 @@ options = [
     "It changes direction"
 ]
 answer = 1
-introduction = """Short markdown introduction at top of quiz"""
-explanation = """This is Newton's first law of motion written in markdown"""
+introduction = '''Short markdown introduction at top of quiz'''
+explanation = '''This is Newton's first law of motion written in markdown'''
 
 [[quizzes.questions]]
 id = "q2"
@@ -107,8 +100,44 @@ options = [
     "It changes direction"
 ]
 answer = 1
-introduction = """Short markdown introduction at top of quiz"""
-explanation = """This is Newton's first law of motion written in markdown"""
+introduction = '''Short markdown introduction at top of quiz'''
+explanation = '''This is Newton's first law of motion written in markdown'''
+
+[[quizzes]]
+id = "quiz-4"
+title = "Understanding Newton's First Law"
+type = "open_ended"
+
+[[quizzes.questions]]
+id = "q1"
+question = "Why does a passenger move forward when a moving bus suddenly stops?"
+
+introduction = '''
+Think about Newton's first law of motion
+and the concept of inertia.
+'''
+
+expected_answer = '''
+When a moving bus suddenly stops, the passenger's
+body tends to continue moving forward due to inertia.
+The lower part of the body stops with the bus,
+but the upper part continues moving forward.
+'''
+
+explanation = '''
+This happens because of Newton's first law.
+An object in motion tends to remain in motion
+unless acted upon by an external force.
+'''
+
+[[sections]]
+title = "First Law"
+markdown = '''
+## Law of Inertia
+
+An object remains at rest or in uniform
+motion unless acted upon by an external force.
+'''
 
 [[quizzes]]
 id = "quiz-2"
@@ -125,8 +154,36 @@ options = [
     "Colour"
 ]
 answer = [0, 2]
-introduction = """**Select all that apply.**"""
-explanation = """Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force."""
+introduction = '''**Select all that apply.**'''
+explanation = '''Gravity pulls objects toward Earth and friction opposes motion — both are forces. Temperature measures heat, and colour is a property of light, not a force.'''
+
+[[quizzes]]
+id = "quiz-3"
+title = "Understanding Newton's First Law"
+type = "open_ended"
+
+[[quizzes.questions]]
+id = "q1"
+question = "Why does a passenger move forward when a moving bus suddenly stops?"
+
+introduction = '''
+Think about Newton's first law of motion
+and the concept of inertia.
+'''
+
+expected_answer = '''
+When a moving bus suddenly stops, the passenger's
+body tends to continue moving forward due to inertia.
+The lower part of the body stops with the bus,
+but the upper part continues moving forward.
+'''
+
+explanation = '''
+This happens because of Newton's first law.
+An object in motion tends to remain in motion
+unless acted upon by an external force.
+'''
+
 ```
 
 ### `[article]`
@@ -154,12 +211,14 @@ explanation = """Gravity pulls objects toward Earth and friction opposes motion 
 |---|---|---|
 | `id` | yes | Unique per article (quiz ids); unique per quiz (question ids) |
 | `title` (quiz) | yes | Quiz heading |
-| `type` (quiz) | yes | `single_choice` (one correct) or `multiple_choice` (more than one correct) |
+| `type` (quiz) | yes | `single_choice` (one correct), `multiple_choice` (more than one correct), or `open_ended` (free-form, ungraded) |
 | `question` | yes | Question text |
-| `options` | yes | At least 2 |
-| `answer` | yes | `single_choice`: one 0-based index (`answer = 1`). `multiple_choice`: list of 0-based indexes (`answer = [0, 2]`) — every listed option is correct |
+| `options` | choice quizzes | At least 2; omit for `open_ended` |
+| `answer` | choice quizzes | `single_choice`: one 0-based index (`answer = 1`). `multiple_choice`: list of 0-based indexes (`answer = [0, 2]`) — every listed option is correct. Omit for `open_ended` |
+| `expected_answer` | `open_ended` | Markdown model answer revealed by **Show answer** |
+| `answer_type` | no | Optional for `open_ended`: `long_text` (default) or `short_text` — selects the response field style |
 | `introduction` | no | Short Markdown shown above the question |
-| `explanation` | no | Markdown shown after submitting |
+| `explanation` | no | Markdown shown after submitting (or revealed by **Show answer** for `open_ended`) |
 
 ### Validation rules
 
@@ -170,11 +229,14 @@ Parsing fails (with one error per line, shown inline in the upload UI) if:
   match `[a-z0-9][a-z0-9-]*`;
 - there are no sections and no quizzes; a section has an empty title/markdown;
 - quiz/question ids are duplicated or empty; a quiz has no questions;
-- `type` is neither `single_choice` nor `multiple_choice`; a question has
-  fewer than 2 options;
+- `type` is not one of `single_choice`, `multiple_choice`, `open_ended`;
+  a choice question has fewer than 2 options;
 - `answer` doesn't match the type: `single_choice` needs one index,
   `multiple_choice` needs a list (`answer = [0, 2]`);
-- `answer` is empty, lists an index twice, or is out of range for `options`.
+- `answer` is empty, lists an index twice, or is out of range for `options`;
+- an `open_ended` question has `options`/`answer`, lacks a non-empty
+  `expected_answer`, or has an `answer_type` other than `long_text` /
+  `short_text`.
 
 ## Playing a quiz
 
@@ -187,8 +249,14 @@ Parsing fails (with one error per line, shown inline in the upload UI) if:
   red, and correct answers you missed are highlighted with a dashed green
   outline; the explanation (if any) appears. Scoring is exact-match — the
   selected set must equal the set of correct options.
+- `open_ended`: type a long- or short-text response (not graded), then click
+  **Show answer** to reveal the expected answer and explanation as rendered
+  Markdown. Open-ended questions are excluded from progress and scoring.
 - A progress line and final **score summary** (`You scored X out of Y`)
-  appear across all quizzes in the article. Scores are not stored or posted.
+  appear across all scored questions in the article. Scores are not stored
+  or posted.
+- The article header includes a **Download TOML** link that downloads the
+  original uploaded TOML source as `<slug>.toml`.
 
 ## Markdown rendering & security
 

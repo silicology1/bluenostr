@@ -2,6 +2,7 @@
 
 use std::collections::HashSet;
 
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use dioxus::prelude::*;
 use dioxus_free_icons::{icons::hi_outline_icons::{HiChevronDown, HiChevronLeft, HiChevronUp, HiMenuAlt1}, Icon};
 
@@ -76,7 +77,10 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
         .clone()
         .filter(|s| !s.trim().is_empty());
     let question_text = question.question.clone();
-    let is_multiple = question.answer.is_multiple();
+    let is_multiple = question
+        .answer
+        .as_ref()
+        .is_some_and(|answer| answer.is_multiple());
     let options = use_signal(move || shuffled_options(&question));
     let mut selected = use_signal(HashSet::<usize>::new);
     let mut submitted = use_signal(|| false);
@@ -241,20 +245,114 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
     }
 }
 
-/// One quiz: title + its questions, feeding shared score signals.
+/// One free-form, ungraded open-ended question: optional introduction,
+/// question text, a response field (long or short text), and a "Show answer"
+/// toggle that reveals the expected answer and explanation as Markdown.
+///
+/// Open-ended questions do not touch the shared score/progress signals.
+#[component]
+fn OpenEndedQuestion(question: Question) -> Element {
+    let introduction = question
+        .introduction
+        .clone()
+        .filter(|s| !s.trim().is_empty());
+    let explanation = question
+        .explanation
+        .clone()
+        .filter(|s| !s.trim().is_empty());
+    let expected_answer = question
+        .expected_answer
+        .clone()
+        .filter(|s| !s.trim().is_empty());
+    let question_text = question.question.clone();
+    let is_short = question.answer_type.as_deref().map(str::trim) == Some("short_text");
+    let mut response = use_signal(String::new);
+    let mut show_answer = use_signal(|| false);
+
+    rsx! {
+        div { class: "border-t border-gray-100 dark:border-gray-800 pt-4 mt-4 first:border-t-0 first:pt-0 first:mt-0",
+            if let Some(intro) = introduction {
+                Markdown { source: intro }
+            }
+            p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
+                Markdown { source: question_text }
+            }
+            if is_short {
+                input {
+                    class: "w-full text-sm bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-purple-600",
+                    placeholder: "Type your answer…",
+                    value: "{response}",
+                    oninput: move |e| response.set(e.value()),
+                }
+            } else {
+                textarea {
+                    class: "w-full text-sm bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 rounded-lg px-3 py-2 resize-y focus:outline-none focus:ring-2 focus:ring-purple-600",
+                    rows: "4",
+                    placeholder: "Type your answer…",
+                    value: "{response}",
+                    oninput: move |e| response.set(e.value()),
+                }
+            }
+            div { class: "mt-3",
+                button {
+                    class: "bg-purple-600 hover:bg-purple-500 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+                    onclick: move |_| show_answer.set(!show_answer()),
+                    if show_answer() {
+                        "Hide answer"
+                    } else {
+                        "Show answer"
+                    }
+                }
+            }
+            if show_answer() {
+                div { class: "mt-3 space-y-3",
+                    if let Some(expected) = expected_answer {
+                        div { class: "text-sm text-gray-800 dark:text-gray-200 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-900 rounded-lg p-3",
+                            p { class: "text-xs font-semibold uppercase tracking-wide text-green-700 dark:text-green-300 mb-1",
+                                "Answer"
+                            }
+                            Markdown { source: expected }
+                        }
+                    }
+                    if let Some(expl) = explanation {
+                        div { class: "text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3",
+                            p { class: "text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1",
+                                "Explanation"
+                            }
+                            Markdown { source: expl }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// One quiz: title + its questions, feeding shared score signals for
+/// choice-based questions. Open-ended quizzes render ungraded questions.
 #[component]
 pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) -> Element {
+    let is_open_ended = quiz.is_open_ended();
     rsx! {
         div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
             h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
                 "{quiz.title}"
             }
-            for question in quiz.questions.clone() {
-                QuizQuestion {
-                    key: "{question.id}",
-                    question: question.clone(),
-                    correct,
-                    answered,
+            if is_open_ended {
+                for question in quiz.questions.clone() {
+                    OpenEndedQuestion {
+                        key: "{question.id}",
+                        question: question.clone(),
+                    }
+                }
+            } else {
+                for question in quiz.questions.clone() {
+                    QuizQuestion {
+                        key: "{question.id}",
+                        question: question.clone(),
+                        correct,
+                        answered,
+                    }
                 }
             }
         }
@@ -270,8 +368,17 @@ pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) ->
 pub fn ArticleBody(article: QuizArticle) -> Element {
     let correct = use_signal(|| 0usize);
     let answered = use_signal(|| 0usize);
-    let total = article.question_count();
+    let total = article.scored_question_count();
     let meta = article.article.clone();
+    let download_name = format!("{}.toml", meta.slug);
+    let download_href = if article.raw_toml.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "data:text/plain;charset=utf-8;base64,{}",
+            STANDARD.encode(article.raw_toml.as_bytes())
+        )
+    };
 
     let mut parts: Vec<Element> = Vec::with_capacity(article.sections.len() + article.quizzes.len());
     let mut section_idx = 0usize;
@@ -298,9 +405,10 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
                 let quiz = &article.quizzes[quiz_idx];
                 let quiz_id = format!("quiz-{quiz_idx}");
                 parts.push(rsx! {
-                    div { id: quiz_id,
+                    div {
+                        key: "quiz-{quiz.id}",
+                        id: quiz_id,
                         QuizBlock {
-                            key: "quiz-{quiz.id}",
                             quiz: quiz.clone(),
                             correct,
                             answered,
@@ -315,8 +423,18 @@ pub fn ArticleBody(article: QuizArticle) -> Element {
     rsx! {
         div {
             div { class: "mb-8",
-                h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100 mb-2",
-                    "{meta.title}"
+                div { class: "flex items-start justify-between gap-3 mb-2",
+                    h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100",
+                        "{meta.title}"
+                    }
+                    if !download_href.is_empty() {
+                        a {
+                            class: "shrink-0 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-purple-200 dark:border-purple-900 text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950 hover:bg-purple-100 dark:hover:bg-purple-900 transition-colors",
+                            href: "{download_href}",
+                            download: "{download_name}",
+                            "Download TOML"
+                        }
+                    }
                 }
                 div { class: "flex gap-1.5 flex-wrap text-xs",
                     span { class: "px-2 py-0.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-full",

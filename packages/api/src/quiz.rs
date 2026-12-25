@@ -61,6 +61,9 @@ pub struct QuizArticle {
     pub quizzes: Vec<Quiz>,
     #[serde(skip)]
     pub order: Vec<ArticlePart>,
+    /// Original TOML source, retained for the viewer's download link.
+    #[serde(skip)]
+    pub raw_toml: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -135,21 +138,50 @@ impl Answer {
 pub struct Question {
     pub id: String,
     pub question: String,
+    /// Choices for `single_choice` / `multiple_choice`; empty for
+    /// `open_ended` questions.
+    #[serde(default)]
     pub options: Vec<String>,
     /// Correct option(s): 0-based index (`answer = 1`) for
     /// `single_choice`, or index list (`answer = [0, 2]`) for
-    /// `multiple_choice`.
-    pub answer: Answer,
+    /// `multiple_choice`. Absent for `open_ended` questions.
+    #[serde(default)]
+    pub answer: Option<Answer>,
+    /// Optional kind of free-form response expected (`long_text` /
+    /// `short_text`) for `open_ended` questions; defaults to `long_text`.
+    #[serde(default)]
+    pub answer_type: Option<String>,
+    /// Model answer shown when the learner clicks "Show answer" on an
+    /// `open_ended` question.
+    #[serde(default)]
+    pub expected_answer: Option<String>,
     #[serde(default)]
     pub introduction: Option<String>,
     #[serde(default)]
     pub explanation: Option<String>,
 }
 
+impl Quiz {
+    /// Whether this quiz contains free-form questions with no score.
+    pub fn is_open_ended(&self) -> bool {
+        self.quiz_type == "open_ended"
+    }
+}
+
 impl QuizArticle {
     /// Total number of questions across all quizzes.
     pub fn question_count(&self) -> usize {
         self.quizzes.iter().map(|q| q.questions.len()).sum()
+    }
+
+    /// Number of scored (choice) questions across all quizzes. Open-ended
+    /// quizzes are excluded from progress and scoring.
+    pub fn scored_question_count(&self) -> usize {
+        self.quizzes
+            .iter()
+            .filter(|q| !q.is_open_ended())
+            .map(|q| q.questions.len())
+            .sum()
     }
 
     /// Sections and quizzes interleaved in TOML declaration order.
@@ -189,6 +221,7 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
 
     let mut article: QuizArticle = toml::from_str(text).map_err(|e| format!("Invalid TOML: {e}"))?;
     article.order = compute_article_order(text);
+    article.raw_toml = text.to_string();
 
     let mut errors: Vec<String> = Vec::new();
     let meta = &article.article;
@@ -240,9 +273,10 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
         }
         let is_single_choice = quiz.quiz_type == "single_choice";
         let is_multiple_choice = quiz.quiz_type == "multiple_choice";
-        if !is_single_choice && !is_multiple_choice {
+        let is_open_ended = quiz.is_open_ended();
+        if !is_single_choice && !is_multiple_choice && !is_open_ended {
             errors.push(format!(
-                "{label}: unsupported type '{}' (supported: \"single_choice\", \"multiple_choice\").",
+                "{label}: unsupported type '{}' (supported: \"single_choice\", \"multiple_choice\", \"open_ended\").",
                 quiz.quiz_type
             ));
         }
@@ -260,57 +294,99 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
             if question.question.trim().is_empty() {
                 errors.push(format!("{qlabel}: question text must not be empty."));
             }
-            if question.options.len() < 2 {
-                errors.push(format!(
-                    "{qlabel}: needs at least 2 options, got {}.",
-                    question.options.len()
-                ));
-            }
-            // The answer shape must match the quiz type: single_choice
-            // takes one index, multiple_choice takes a list of indexes.
-            match (&question.answer, is_single_choice, is_multiple_choice) {
-                (Answer::Multiple(_), true, _) => errors.push(format!(
-                    "{qlabel}: type single_choice needs a single answer index, e.g. answer = 1."
-                )),
-                (Answer::Single(_), _, true) => errors.push(format!(
-                    "{qlabel}: type multiple_choice needs answer as a list, e.g. answer = [0, 2]."
-                )),
-                _ => {}
-            }
-            match &question.answer {
-                Answer::Single(index) => {
-                    if *index >= question.options.len() {
-                        errors.push(format!(
-                            "{qlabel}: answer index {} is out of range for {} options.",
-                            index,
-                            question.options.len()
-                        ));
-                    }
+            if is_open_ended {
+                if !question.options.is_empty() {
+                    errors.push(format!(
+                        "{qlabel}: open_ended questions must not have options."
+                    ));
                 }
-                Answer::Multiple(indexes) => {
-                    if indexes.is_empty() {
-                        errors.push(format!(
-                            "{qlabel}: answer must list at least one correct option, e.g. answer = [0, 2]."
-                        ));
-                    }
-                    let mut seen: HashSet<usize> = HashSet::new();
-                    let mut reported_out_of_range = false;
-                    for index in indexes {
-                        if *index >= question.options.len() && !reported_out_of_range {
+                if question.answer.is_some() {
+                    errors.push(format!(
+                        "{qlabel}: open_ended questions must not have answer."
+                    ));
+                }
+                // answer_type is optional; when present it selects the
+                // free-form input style (defaults to long_text in the UI).
+                if let Some(other) = question
+                    .answer_type
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty() && *t != "long_text" && *t != "short_text")
+                {
+                    errors.push(format!(
+                        "{qlabel}: unsupported answer_type '{other}' (supported: \"long_text\", \"short_text\")."
+                    ));
+                }
+                if question
+                    .expected_answer
+                    .as_deref()
+                    .map(|s| s.trim().is_empty())
+                    .unwrap_or(true)
+                {
+                    errors.push(format!(
+                        "{qlabel}: open_ended questions need a non-empty expected_answer."
+                    ));
+                }
+            } else {
+                if question.options.len() < 2 {
+                    errors.push(format!(
+                        "{qlabel}: needs at least 2 options, got {}.",
+                        question.options.len()
+                    ));
+                }
+                // The answer shape must match the quiz type: single_choice
+                // takes one index, multiple_choice takes a list of indexes.
+                match (&question.answer, is_single_choice, is_multiple_choice) {
+                    (None, true, _) => errors.push(format!(
+                        "{qlabel}: type single_choice needs a single answer index, e.g. answer = 1."
+                    )),
+                    (None, _, true) => errors.push(format!(
+                        "{qlabel}: type multiple_choice needs answer as a list, e.g. answer = [0, 2]."
+                    )),
+                    (Some(Answer::Multiple(_)), true, _) => errors.push(format!(
+                        "{qlabel}: type single_choice needs a single answer index, e.g. answer = 1."
+                    )),
+                    (Some(Answer::Single(_)), _, true) => errors.push(format!(
+                        "{qlabel}: type multiple_choice needs answer as a list, e.g. answer = [0, 2]."
+                    )),
+                    _ => {}
+                }
+                match &question.answer {
+                    Some(Answer::Single(index)) => {
+                        if *index >= question.options.len() {
                             errors.push(format!(
                                 "{qlabel}: answer index {} is out of range for {} options.",
                                 index,
                                 question.options.len()
                             ));
-                            reported_out_of_range = true;
-                        }
-                        if !seen.insert(*index) {
-                            errors.push(format!(
-                                "{qlabel}: answer index {} is listed more than once.",
-                                index
-                            ));
                         }
                     }
+                    Some(Answer::Multiple(indexes)) => {
+                        if indexes.is_empty() {
+                            errors.push(format!(
+                                "{qlabel}: answer must list at least one correct option, e.g. answer = [0, 2]."
+                            ));
+                        }
+                        let mut seen: HashSet<usize> = HashSet::new();
+                        let mut reported_out_of_range = false;
+                        for index in indexes {
+                            if *index >= question.options.len() && !reported_out_of_range {
+                                errors.push(format!(
+                                    "{qlabel}: answer index {} is out of range for {} options.",
+                                    index,
+                                    question.options.len()
+                                ));
+                                reported_out_of_range = true;
+                            }
+                            if !seen.insert(*index) {
+                                errors.push(format!(
+                                    "{qlabel}: answer index {} is listed more than once.",
+                                    index
+                                ));
+                            }
+                        }
+                    }
+                    None => {}
                 }
             }
         }
@@ -400,11 +476,14 @@ pub fn render_markdown(markdown: &str) -> String {
 /// whether it is a correct answer (one for `single_choice`, one or more for
 /// `multiple_choice`).
 pub fn shuffled_options(question: &Question) -> Vec<(String, bool)> {
+    let Some(answer) = &question.answer else {
+        return Vec::new();
+    };
     let mut options: Vec<(String, bool)> = question
         .options
         .iter()
         .enumerate()
-        .map(|(i, text)| (text.clone(), question.answer.contains(i)))
+        .map(|(i, text)| (text.clone(), answer.contains(i)))
         .collect();
     options.shuffle(&mut rand::thread_rng());
     options
@@ -684,10 +763,11 @@ explanation = """Gravity pulls objects toward Earth and friction opposes motion 
         assert_eq!(article.sections.len(), 2);
         assert_eq!(article.quizzes.len(), 2);
         assert_eq!(article.question_count(), 2);
+        assert_eq!(article.raw_toml, SAMPLE);
         let q = &article.quizzes[0].questions[0];
-        assert_eq!(q.answer, Answer::Single(1));
+        assert_eq!(q.answer, Some(Answer::Single(1)));
         assert_eq!(
-            q.options[q.answer.correct_indexes()[0]],
+            q.options[q.answer.as_ref().unwrap().correct_indexes()[0]],
             "It maintains its state of motion"
         );
     }
@@ -796,12 +876,12 @@ markdown = "content two"
         let quiz = &article.quizzes[1];
         assert_eq!(quiz.quiz_type, "multiple_choice");
         let q = &quiz.questions[0];
-        assert_eq!(q.answer, Answer::Multiple(vec![0, 2]));
-        assert!(q.answer.is_multiple());
-        assert!(q.answer.contains(0));
-        assert!(q.answer.contains(2));
-        assert!(!q.answer.contains(1));
-        assert_eq!(q.answer.correct_indexes(), vec![0, 2]);
+        assert_eq!(q.answer, Some(Answer::Multiple(vec![0, 2])));
+        assert!(q.answer.as_ref().unwrap().is_multiple());
+        assert!(q.answer.as_ref().unwrap().contains(0));
+        assert!(q.answer.as_ref().unwrap().contains(2));
+        assert!(!q.answer.as_ref().unwrap().contains(1));
+        assert_eq!(q.answer.as_ref().unwrap().correct_indexes(), vec![0, 2]);
     }
 
     #[test]
@@ -876,6 +956,112 @@ markdown = "content two"
         );
     }
 
+    const OPEN_ENDED: &str = r#"
+[article]
+title = "Open Questions"
+slug = "open-questions"
+author = "Amiya"
+subject = "Physics"
+level = "Class 9"
+language = "en"
+version = 1
+
+[[quizzes]]
+id = "quiz-3"
+title = "Understanding Newton's First Law"
+type = "open_ended"
+
+[[quizzes.questions]]
+id = "q1"
+question = "Why does a passenger move forward when a moving bus suddenly stops?"
+introduction = """
+Think about Newton's first law of motion
+and the concept of inertia.
+"""
+answer_type = "long_text"
+expected_answer = """
+When a moving bus suddenly stops, the passenger's
+body tends to continue moving forward due to inertia.
+"""
+explanation = """
+This happens because of Newton's first law.
+"""
+
+[[quizzes]]
+id = "quiz-1"
+title = "Scored Quiz"
+type = "single_choice"
+
+[[quizzes.questions]]
+id = "q2"
+question = "Pick one."
+options = ["a", "b"]
+answer = 0
+"#;
+
+    #[test]
+    fn parses_open_ended_question() {
+        let article = parse_quiz_toml(OPEN_ENDED).expect("open ended sample should parse");
+        assert_eq!(article.quizzes.len(), 2);
+        let quiz = &article.quizzes[0];
+        assert!(quiz.is_open_ended());
+        let q = &quiz.questions[0];
+        assert_eq!(q.answer_type.as_deref(), Some("long_text"));
+        assert!(q.answer.is_none());
+        assert!(q.options.is_empty());
+        assert!(q.expected_answer.as_deref().unwrap().contains("inertia"));
+        assert_eq!(
+            q.explanation.as_deref().unwrap().trim(),
+            "This happens because of Newton's first law."
+        );
+    }
+
+    #[test]
+    fn open_ended_answer_type_is_optional() {
+        let without_type = OPEN_ENDED.replace("answer_type = \"long_text\"\n", "");
+        let article = parse_quiz_toml(&without_type).expect("answer_type is optional");
+        assert_eq!(article.quizzes[0].questions[0].answer_type, None);
+        assert!(article.quizzes[0].is_open_ended());
+    }
+
+    #[test]
+    fn open_ended_questions_are_not_scored() {
+        let article = parse_quiz_toml(OPEN_ENDED).unwrap();
+        assert_eq!(article.question_count(), 2);
+        assert_eq!(article.scored_question_count(), 1);
+    }
+
+    #[test]
+    fn rejects_open_ended_without_expected_answer() {
+        let bad = OPEN_ENDED.replace(
+            "expected_answer = \"\"\"\nWhen a moving bus suddenly stops, the passenger's\nbody tends to continue moving forward due to inertia.\n\"\"\"\n",
+            "",
+        );
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("expected_answer"), "got: {err}");
+    }
+
+    #[test]
+    fn rejects_open_ended_with_options_or_answer() {
+        let mut bad = OPEN_ENDED.replace(
+            "answer_type = \"long_text\"",
+            "answer_type = \"long_text\"\noptions = [\"yes\", \"no\"]\nanswer = 0",
+        );
+        // Make sure the replacement targeted the open-ended question only.
+        assert!(bad.contains("options = [\"yes\", \"no\"]"));
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("must not have options"), "got: {err}");
+        assert!(err.contains("must not have answer"), "got: {err}");
+        bad.push('\n');
+    }
+
+    #[test]
+    fn rejects_unsupported_open_ended_answer_type() {
+        let bad = OPEN_ENDED.replace("answer_type = \"long_text\"", "answer_type = \"essay\"");
+        let err = parse_quiz_toml(&bad).expect_err("must reject");
+        assert!(err.contains("unsupported answer_type"), "got: {err}");
+    }
+
     #[test]
     fn rejects_oversize() {
         let big = "x".repeat(MAX_TOML_BYTES + 1);
@@ -901,7 +1087,10 @@ markdown = "content two"
             assert_eq!(shuffled.len(), q.options.len());
             assert_eq!(shuffled.iter().filter(|(_, correct)| *correct).count(), 1);
             let correct_text = &shuffled.iter().find(|(_, c)| *c).unwrap().0;
-            assert_eq!(correct_text, &q.options[q.answer.correct_indexes()[0]]);
+            assert_eq!(
+                correct_text,
+                &q.options[q.answer.as_ref().unwrap().correct_indexes()[0]]
+            );
         }
     }
 
