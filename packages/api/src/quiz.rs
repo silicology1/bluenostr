@@ -50,13 +50,6 @@ pub const STUDY_NOTES_PDF_SUPPORTED: bool = cfg!(not(target_arch = "wasm32"));
 /// The only `[article].version` this build understands.
 pub const SUPPORTED_VERSION: u32 = 1;
 
-/// The default relays, shared with `Session::new`.
-const DEFAULT_RELAYS: [&str; 3] = [
-    "wss://relay.damus.io",
-    "wss://nos.lol",
-    "wss://relay.primal.net",
-];
-
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct QuizArticle {
     pub article: ArticleMeta,
@@ -671,8 +664,8 @@ pub async fn publish_nip23_article(
 /// Creates a throwaway client for anonymous (logged-out) fetching.
 pub async fn anonymous_client() -> Result<Client, String> {
     let client = Client::new(Keys::generate());
-    for relay in DEFAULT_RELAYS {
-        let _ = client.add_relay(relay).await;
+    for relay in crate::DEFAULT_RELAYS {
+        let _ = client.add_relay(*relay).await;
     }
     client.connect().await;
     Ok(client)

@@ -8,6 +8,21 @@
 //! via JNI) live behind traits defined here and are implemented in each
 //! platform crate.
 
+/// Relay URLs shared by every client in the app.
+pub const DEFAULT_RELAYS: &[&str] = &[
+    "wss://relay.damus.io",
+    "wss://offchain.pub",
+    "wss://nos.lol",
+    "wss://purplepag.es",
+    "wss://relay.primal.net",
+    "wss://relay.snort.social",
+    "wss://nostr.bitcoiner.social",
+    "wss://nostr.mom",
+    "wss://relay.nostr.info",
+    "wss://relay.nos.social",
+    "wss://purplerelay.com",
+];
+
 pub mod crypto;
 pub mod download;
 pub mod hooks;

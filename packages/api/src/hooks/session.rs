@@ -4,7 +4,7 @@ use nostr_sdk::prelude::*;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use crate::{Crypto, Storage};
+use crate::{Crypto, Storage, DEFAULT_RELAYS};
 
 /// The key under which the encrypted session blob is persisted.
 const ENCRYPTED_SESSION_KEY: &str = "encrypted_session";
@@ -32,21 +32,8 @@ impl Session {
     pub async fn new(nsec: &str) -> std::result::Result<Self, Box<dyn std::error::Error>> {
         let keys = Keys::parse(nsec)?;
         let client = Client::new(keys.clone());
-        let relays = [
-            "wss://relay.damus.io",
-            "wss://offchain.pub",
-            "wss://nos.lol",
-            "wss://purplepag.es",
-            "wss://relay.primal.net",
-            "wss://relay.snort.social",
-            "wss://nostr.bitcoiner.social",
-            "wss://nostr.mom",
-            "wss://relay.nostr.info",
-            "wss://relay.nos.social",
-            "wss://purplerelay.com",
-        ];
-        for relay in relays {
-            let _ = client.add_relay(relay).await;
+        for relay in DEFAULT_RELAYS {
+            let _ = client.add_relay(*relay).await;
         }
         client.connect().await;
         Ok(Self { keys, client })
