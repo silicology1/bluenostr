@@ -1292,3 +1292,4 @@ answer = 0
         assert_eq!(tag_slug(&deduped[1]).as_deref(), Some("alpha"));
     }
 }
+

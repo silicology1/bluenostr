@@ -33,6 +33,10 @@ pub(crate) fn markdown_to_pdf(markdown: &str, options: &Options) -> Result<Vec<u
     )
     .map_err(|e| format!("convert: {e}"))?;
 
+    // tex2typst maps \xrightarrow / \xleftarrow to bare `xrightarrow` /
+    // `xleftarrow` calls, which are not Typst math. Use labelled arrows.
+    let body = patch_arrow_commands(&converted.body);
+
     let typst_source = if let Some(ref custom) = options.custom_template {
         mdxport::template::compose_document_with_custom(
             custom,
@@ -40,7 +44,7 @@ pub(crate) fn markdown_to_pdf(markdown: &str, options: &Options) -> Result<Vec<u
             &converted.authors,
             &converted.lang,
             converted.toc,
-            &converted.body,
+            &body,
         )
     } else {
         compose_document(
@@ -49,11 +53,35 @@ pub(crate) fn markdown_to_pdf(markdown: &str, options: &Options) -> Result<Vec<u
             &converted.authors,
             &converted.lang,
             converted.toc,
-            &converted.body,
+            &body,
         )
     };
 
     compile_typst_to_pdf(&typst_source)
+}
+
+/// Replace `xrightarrow` / `xleftarrow` tokens with valid Typst labelled arrows.
+fn patch_arrow_commands(typst: &str) -> String {
+    fn replace_token(input: &str, token: &str, replacement: &str) -> String {
+        let mut out = String::with_capacity(input.len());
+        let mut rest = input;
+        while let Some(pos) = rest.find(token) {
+            let before = rest[..pos].chars().next_back();
+            let after = rest[pos + token.len()..].chars().next();
+            let is_ident = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+            out.push_str(&rest[..pos]);
+            if is_ident(before) || is_ident(after) {
+                out.push_str(token);
+            } else {
+                out.push_str(replacement);
+            }
+            rest = &rest[pos + token.len()..];
+        }
+        out.push_str(rest);
+        out
+    }
+    let out = replace_token(typst, "xrightarrow", "-->^");
+    replace_token(&out, "xleftarrow", "<--^")
 }
 
 fn compile_typst_to_pdf(source: &str) -> Result<Vec<u8>, String> {
@@ -185,5 +213,18 @@ fn add_font_data(book: &mut FontBook, fonts: &mut Vec<FontSlot>, data: Bytes) {
             }
             None => break,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn patches_xrightarrow_to_typst_arrow() {
+        let out = patch_arrow_commands(r#"a xrightarrow "Electric Current" b"#);
+        assert_eq!(out, r#"a -->^ "Electric Current" b"#);
+        let out = patch_arrow_commands("xleftarrow xmyxrightarrow");
+        assert_eq!(out, "<--^ xmyxrightarrow");
     }
 }
