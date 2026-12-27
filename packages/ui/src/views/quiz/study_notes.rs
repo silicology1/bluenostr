@@ -11,8 +11,10 @@ use crate::components::Markdown;
 
 /// Separate study-notes page: `/quiz/:npub/:slug/study-notes`.
 ///
-/// Shows only each section's optional `study_short_notes` (Markdown +
-/// LaTeX), never the section body or quiz questions. A PDF copy of the
+/// Shows only each section's optional study notes (`study_short_notes`,
+/// or the section `markdown` when `study_short_notes_copy = true`), in
+/// Markdown + LaTeX, never the section body or quiz questions. A PDF copy
+/// of the
 /// combined study notes is generated with `mdxport` and offered as a
 /// download link.
 #[component]
@@ -64,9 +66,7 @@ pub fn QuizStudyNotes(npub: String, slug: String) -> Element {
         div { class: "max-w-2xl px-4 py-8 min-h-screen lg:mx-auto",
             match article() {
                 None => rsx! {
-                    p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8",
-                        "Loading study notes…"
-                    }
+                    p { class: "text-sm text-gray-500 dark:text-gray-500 text-center py-8", "Loading study notes…" }
                 },
                 Some(Err(e)) => rsx! {
                     div { class: "text-center py-8",
@@ -142,9 +142,7 @@ fn StudyNotesContent(article: QuizArticle, quiz_href: String) -> Element {
                     h1 { class: "text-2xl font-bold text-gray-900 dark:text-gray-100",
                         "{meta.title}"
                     }
-                    p { class: "text-sm text-gray-500 dark:text-gray-400 mt-1",
-                        "Study notes"
-                    }
+                    p { class: "text-sm text-gray-500 dark:text-gray-400 mt-1", "Study notes" }
                 }
                 div { class: "flex items-center gap-2 shrink-0",
                     Link {

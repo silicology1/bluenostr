@@ -245,13 +245,13 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
     }
 }
 
-/// One free-form, ungraded open-ended question: optional introduction,
+/// One free-form, ungraded short-question question: optional introduction,
 /// question text, a response field (long or short text), and a "Show answer"
 /// toggle that reveals the expected answer and explanation as Markdown.
 ///
-/// Open-ended questions do not touch the shared score/progress signals.
+/// Short-question quizzes do not touch the shared score/progress signals.
 #[component]
-fn OpenEndedQuestion(question: Question) -> Element {
+fn ShortQuestion(question: Question) -> Element {
     let introduction = question
         .introduction
         .clone()
@@ -329,21 +329,18 @@ fn OpenEndedQuestion(question: Question) -> Element {
 }
 
 /// One quiz: title + its questions, feeding shared score signals for
-/// choice-based questions. Open-ended quizzes render ungraded questions.
+/// choice-based questions. Short-question quizzes render ungraded questions.
 #[component]
 pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) -> Element {
-    let is_open_ended = quiz.is_open_ended();
+    let is_short_question = quiz.is_short_question();
     rsx! {
         div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
             h2 { class: "text-base font-semibold text-gray-900 dark:text-gray-100 mb-2",
                 "{quiz.title}"
             }
-            if is_open_ended {
+            if is_short_question {
                 for question in quiz.questions.clone() {
-                    OpenEndedQuestion {
-                        key: "{question.id}",
-                        question: question.clone(),
-                    }
+                    ShortQuestion { key: "{question.id}", question: question.clone() }
                 }
             } else {
                 for question in quiz.questions.clone() {
@@ -421,14 +418,8 @@ pub fn ArticleBody(
                 let quiz = &article.quizzes[quiz_idx];
                 let quiz_id = format!("quiz-{quiz_idx}");
                 parts.push(rsx! {
-                    div {
-                        key: "quiz-{quiz.id}",
-                        id: quiz_id,
-                        QuizBlock {
-                            quiz: quiz.clone(),
-                            correct,
-                            answered,
-                        }
+                    div { key: "quiz-{quiz.id}", id: quiz_id,
+                        QuizBlock { quiz: quiz.clone(), correct, answered }
                     }
                 });
                 quiz_idx += 1;

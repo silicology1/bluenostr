@@ -1,0 +1,7 @@
+[application]
+name = "bluenostr"
+
+[bundle]
+identifier = "com.bluenostr"
+publisher = "silicology"
+icon = ["assets/icon.png"]

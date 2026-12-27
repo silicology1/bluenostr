@@ -1,0 +1,36 @@
+name: bluenostr
+title: BlueNostr
+website: https://bluenostr.vercel.app/
+source-code: https://github.com/silicology1/bluenostr
+issues: https://github.com/silicology1/bluenostr/issues
+base: core24
+version: "0.1.0"
+icon: gui/icon.png
+summary: "BlueNostr: Nostr client"
+description: |
+  BlueNostr: Nostr client built on dioxus.
+
+grade: stable
+confinement: strict
+
+apps:
+  bluenostr:
+    command: usr/bin/bluenostr
+    desktop: usr/share/applications/bluenostr.desktop
+    extensions: [gnome]
+    plugs:
+      - network
+      - network-bind
+      - network-status
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+
+parts:
+  bluenostr:
+    plugin: dump
+    source: bluenostr_0.1.0_amd64.deb
+    source-type: deb
+    stage-packages:
+          - libxdo3

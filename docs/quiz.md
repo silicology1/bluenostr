@@ -138,7 +138,7 @@ explanation = '''Gravity pulls objects toward Earth and friction opposes motion 
 [[quizzes]]
 id = "intro-quiz-3"
 title = "Understanding Newton's First Law"
-type = "open_ended"
+type = "short_question"
 
 [[quizzes.questions]]
 id = "q1"
@@ -225,7 +225,7 @@ explanation = '''Gravity pulls objects toward Earth and friction opposes motion 
 [[quizzes]]
 id = "firstlaw-quiz-3"
 title = "Understanding Newton's First Law"
-type = "open_ended"
+type = "short_question"
 
 [[quizzes.questions]]
 id = "q1"
@@ -271,6 +271,7 @@ unless acted upon by an external force.
 | `short_notes` | no | Short Markdown notes shown in a callout above the section body |
 | `markdown` | yes | Full Markdown body (headings, lists, code fences, tables…) |
 | `study_short_notes` | no | Study notes shown on a **separate** study-notes page (`/quiz/:npub/:slug/study-notes`) with Markdown + LaTeX rendering and a PDF download link on desktop/mobile (omitted from the web build to keep wasm small). Not shown in the quiz view. |
+| `study_short_notes_copy` | no | Boolean (default `false`). When `true`, the section's `markdown` is used as its study notes on the study-notes page/PDF (overrides `study_short_notes`). |
 
 ### `[[quizzes]]` and `[[quizzes.questions]]`
 
@@ -278,14 +279,14 @@ unless acted upon by an external force.
 |---|---|---|
 | `id` | yes | Unique per article (quiz ids); unique per quiz (question ids) |
 | `title` (quiz) | yes | Quiz heading |
-| `type` (quiz) | yes | `single_choice` (one correct), `multiple_choice` (more than one correct), or `open_ended` (free-form, ungraded) |
+| `type` (quiz) | yes | `single_choice` (one correct), `multiple_choice` (more than one correct), or `short_question` (free-form, ungraded) |
 | `question` | yes | Question text |
-| `options` | choice quizzes | At least 2; omit for `open_ended` |
-| `answer` | choice quizzes | `single_choice`: one 0-based index (`answer = 1`). `multiple_choice`: list of 0-based indexes (`answer = [0, 2]`) — every listed option is correct. Omit for `open_ended` |
-| `expected_answer` | `open_ended` | Markdown model answer revealed by **Show answer** |
-| `answer_type` | no | Optional for `open_ended`: `long_text` (default) or `short_text` — selects the response field style |
+| `options` | choice quizzes | At least 2; omit for `short_question` |
+| `answer` | choice quizzes | `single_choice`: one 0-based index (`answer = 1`). `multiple_choice`: list of 0-based indexes (`answer = [0, 2]`) — every listed option is correct. Omit for `short_question` |
+| `expected_answer` | `short_question` | Markdown model answer revealed by **Show answer** |
+| `answer_type` | no | Optional for `short_question`: `long_text` (default) or `short_text` — selects the response field style |
 | `introduction` | no | Short Markdown shown above the question |
-| `explanation` | no | Markdown shown after submitting (or revealed by **Show answer** for `open_ended`) |
+| `explanation` | no | Markdown shown after submitting (or revealed by **Show answer** for `short_question`) |
 
 ### Validation rules
 
@@ -296,12 +297,12 @@ Parsing fails (with one error per line, shown inline in the upload UI) if:
   match `[a-z0-9][a-z0-9-]*`;
 - there are no sections and no quizzes; a section has an empty title/markdown;
 - quiz/question ids are duplicated or empty; a quiz has no questions;
-- `type` is not one of `single_choice`, `multiple_choice`, `open_ended`;
+- `type` is not one of `single_choice`, `multiple_choice`, `short_question`;
   a choice question has fewer than 2 options;
 - `answer` doesn't match the type: `single_choice` needs one index,
   `multiple_choice` needs a list (`answer = [0, 2]`);
 - `answer` is empty, lists an index twice, or is out of range for `options`;
-- an `open_ended` question has `options`/`answer`, lacks a non-empty
+- a `short_question` question has `options`/`answer`, lacks a non-empty
   `expected_answer`, or has an `answer_type` other than `long_text` /
   `short_text`.
 
@@ -316,9 +317,9 @@ Parsing fails (with one error per line, shown inline in the upload UI) if:
   red, and correct answers you missed are highlighted with a dashed green
   outline; the explanation (if any) appears. Scoring is exact-match — the
   selected set must equal the set of correct options.
-- `open_ended`: type a long- or short-text response (not graded), then click
+- `short_question`: type a long- or short-text response (not graded), then click
   **Show answer** to reveal the expected answer and explanation as rendered
-  Markdown. Open-ended questions are excluded from progress and scoring.
+  Markdown. Short-question quizzes are excluded from progress and scoring.
 - A progress line and final **score summary** (`You scored X out of Y`)
   appear across all scored questions in the article. Scores are not stored
   or posted.

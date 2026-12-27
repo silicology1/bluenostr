@@ -42,6 +42,23 @@ dx bundle --release
 
 ```bash
 dx bundle --package web --release
+
+
+dx bundle --package desktop  --release
+
+dx bundle --package desktop --package-types "deb" --release
+
+```
+
+
+## Bin
+
+Place the bin for building in file name in `desktop/Cargo.toml`
+
+```toml
+[[bin]]
+name = "bluenostr"
+path = "src/main.rs"
 ```
 
 

@@ -99,15 +99,22 @@ pub struct Section {
     /// the quiz view). Supports Markdown and LaTeX math.
     #[serde(default)]
     pub study_short_notes: Option<String>,
+    /// When true, use the section `markdown` as the study notes instead of
+    /// (or in the absence of) `study_short_notes`.
+    #[serde(default)]
+    pub study_short_notes_copy: bool,
 }
 
 impl Section {
-    /// Non-empty `study_short_notes`, if present.
+    /// Non-empty study notes: the section `markdown` when
+    /// `study_short_notes_copy = true`, otherwise `study_short_notes`.
     pub fn study_notes(&self) -> Option<&str> {
-        self.study_short_notes
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
+        let notes = if self.study_short_notes_copy {
+            Some(self.markdown.as_str())
+        } else {
+            self.study_short_notes.as_deref()
+        };
+        notes.map(str::trim).filter(|s| !s.is_empty())
     }
 }
 
@@ -161,20 +168,20 @@ pub struct Question {
     pub id: String,
     pub question: String,
     /// Choices for `single_choice` / `multiple_choice`; empty for
-    /// `open_ended` questions.
+    /// `short_question` questions.
     #[serde(default)]
     pub options: Vec<String>,
     /// Correct option(s): 0-based index (`answer = 1`) for
     /// `single_choice`, or index list (`answer = [0, 2]`) for
-    /// `multiple_choice`. Absent for `open_ended` questions.
+    /// `multiple_choice`. Absent for `short_question` questions.
     #[serde(default)]
     pub answer: Option<Answer>,
     /// Optional kind of free-form response expected (`long_text` /
-    /// `short_text`) for `open_ended` questions; defaults to `long_text`.
+    /// `short_text`) for `short_question` questions; defaults to `long_text`.
     #[serde(default)]
     pub answer_type: Option<String>,
     /// Model answer shown when the learner clicks "Show answer" on an
-    /// `open_ended` question.
+    /// `short_question` question.
     #[serde(default)]
     pub expected_answer: Option<String>,
     #[serde(default)]
@@ -185,8 +192,8 @@ pub struct Question {
 
 impl Quiz {
     /// Whether this quiz contains free-form questions with no score.
-    pub fn is_open_ended(&self) -> bool {
-        self.quiz_type == "open_ended"
+    pub fn is_short_question(&self) -> bool {
+        self.quiz_type == "short_question"
     }
 }
 
@@ -196,24 +203,26 @@ impl QuizArticle {
         self.quizzes.iter().map(|q| q.questions.len()).sum()
     }
 
-    /// Number of scored (choice) questions across all quizzes. Open-ended
+    /// Number of scored (choice) questions across all quizzes. Short-question
     /// quizzes are excluded from progress and scoring.
     pub fn scored_question_count(&self) -> usize {
         self.quizzes
             .iter()
-            .filter(|q| !q.is_open_ended())
+            .filter(|q| !q.is_short_question())
             .map(|q| q.questions.len())
             .sum()
     }
 
-    /// Whether any section has non-empty `study_short_notes`.
+    /// Whether any section has non-empty study notes (`study_short_notes`,
+    /// or `markdown` when `study_short_notes_copy = true`).
     pub fn has_study_short_notes(&self) -> bool {
         self.sections.iter().any(|s| s.study_notes().is_some())
     }
 
-    /// Combined Markdown for the study-notes page/PDF: only
-    /// `study_short_notes` from sections that define them, with each
-    /// section title as a heading. `short_notes` and `markdown` are
+    /// Combined Markdown for the study-notes page/PDF: study notes from
+    /// sections that define them (`study_short_notes`, or the section
+    /// `markdown` when `study_short_notes_copy = true`), with each section
+    /// title as a heading. `short_notes` and `markdown` (unless copied) are
     /// intentionally excluded.
     pub fn study_short_notes_markdown(&self) -> String {
         let mut out = String::new();
@@ -350,10 +359,10 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
         }
         let is_single_choice = quiz.quiz_type == "single_choice";
         let is_multiple_choice = quiz.quiz_type == "multiple_choice";
-        let is_open_ended = quiz.is_open_ended();
-        if !is_single_choice && !is_multiple_choice && !is_open_ended {
+        let is_short_question = quiz.is_short_question();
+        if !is_single_choice && !is_multiple_choice && !is_short_question {
             errors.push(format!(
-                "{label}: unsupported type '{}' (supported: \"single_choice\", \"multiple_choice\", \"open_ended\").",
+                "{label}: unsupported type '{}' (supported: \"single_choice\", \"multiple_choice\", \"short_question\").",
                 quiz.quiz_type
             ));
         }
@@ -371,15 +380,15 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
             if question.question.trim().is_empty() {
                 errors.push(format!("{qlabel}: question text must not be empty."));
             }
-            if is_open_ended {
+            if is_short_question {
                 if !question.options.is_empty() {
                     errors.push(format!(
-                        "{qlabel}: open_ended questions must not have options."
+                        "{qlabel}: short_question questions must not have options."
                     ));
                 }
                 if question.answer.is_some() {
                     errors.push(format!(
-                        "{qlabel}: open_ended questions must not have answer."
+                        "{qlabel}: short_question questions must not have answer."
                     ));
                 }
                 // answer_type is optional; when present it selects the
@@ -401,7 +410,7 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
                     .unwrap_or(true)
                 {
                     errors.push(format!(
-                        "{qlabel}: open_ended questions need a non-empty expected_answer."
+                        "{qlabel}: short_question questions need a non-empty expected_answer."
                     ));
                 }
             } else {
@@ -1033,7 +1042,7 @@ markdown = "content two"
         );
     }
 
-    const OPEN_ENDED: &str = r#"
+    const SHORT_QUESTION: &str = r#"
 [article]
 title = "Open Questions"
 slug = "open-questions"
@@ -1046,7 +1055,7 @@ version = 1
 [[quizzes]]
 id = "quiz-3"
 title = "Understanding Newton's First Law"
-type = "open_ended"
+type = "short_question"
 
 [[quizzes.questions]]
 id = "q1"
@@ -1120,6 +1129,29 @@ answer = 0
     }
 
     #[test]
+    fn study_short_notes_copy_uses_section_markdown() {
+        let copied = SAMPLE.replace(
+            "title = \"Introduction\"\nmarkdown = \"\"\"",
+            "title = \"Introduction\"\nstudy_short_notes_copy = true\nmarkdown = \"\"\"",
+        );
+        let article = parse_quiz_toml(&copied).expect("study_short_notes_copy should parse");
+        assert!(article.has_study_short_notes());
+        assert!(
+            article.sections[0]
+                .study_notes()
+                .expect("markdown copied")
+                .contains("Newton's laws explain how objects move")
+        );
+        assert_eq!(article.sections[1].study_notes(), None);
+
+        let combined = article.study_short_notes_markdown();
+        assert!(combined.contains("## Introduction"));
+        assert!(combined.contains("Newton's laws explain how objects move"));
+        // Sections without the flag still don't copy their body.
+        assert!(!combined.contains("Law of Inertia"));
+    }
+
+    #[test]
     fn study_short_notes_render_to_pdf() {
         let with_study = SAMPLE.replace(
             "title = \"Introduction\"\nmarkdown = \"\"\"",
@@ -1131,11 +1163,11 @@ answer = 0
     }
 
     #[test]
-    fn parses_open_ended_question() {
-        let article = parse_quiz_toml(OPEN_ENDED).expect("open ended sample should parse");
+    fn parses_short_question() {
+        let article = parse_quiz_toml(SHORT_QUESTION).expect("open ended sample should parse");
         assert_eq!(article.quizzes.len(), 2);
         let quiz = &article.quizzes[0];
-        assert!(quiz.is_open_ended());
+        assert!(quiz.is_short_question());
         let q = &quiz.questions[0];
         assert_eq!(q.answer_type.as_deref(), Some("long_text"));
         assert!(q.answer.is_none());
@@ -1148,23 +1180,23 @@ answer = 0
     }
 
     #[test]
-    fn open_ended_answer_type_is_optional() {
-        let without_type = OPEN_ENDED.replace("answer_type = \"long_text\"\n", "");
+    fn short_question_answer_type_is_optional() {
+        let without_type = SHORT_QUESTION.replace("answer_type = \"long_text\"\n", "");
         let article = parse_quiz_toml(&without_type).expect("answer_type is optional");
         assert_eq!(article.quizzes[0].questions[0].answer_type, None);
-        assert!(article.quizzes[0].is_open_ended());
+        assert!(article.quizzes[0].is_short_question());
     }
 
     #[test]
-    fn open_ended_questions_are_not_scored() {
-        let article = parse_quiz_toml(OPEN_ENDED).unwrap();
+    fn short_question_questions_are_not_scored() {
+        let article = parse_quiz_toml(SHORT_QUESTION).unwrap();
         assert_eq!(article.question_count(), 2);
         assert_eq!(article.scored_question_count(), 1);
     }
 
     #[test]
-    fn rejects_open_ended_without_expected_answer() {
-        let bad = OPEN_ENDED.replace(
+    fn rejects_short_question_without_expected_answer() {
+        let bad = SHORT_QUESTION.replace(
             "expected_answer = \"\"\"\nWhen a moving bus suddenly stops, the passenger's\nbody tends to continue moving forward due to inertia.\n\"\"\"\n",
             "",
         );
@@ -1173,12 +1205,12 @@ answer = 0
     }
 
     #[test]
-    fn rejects_open_ended_with_options_or_answer() {
-        let mut bad = OPEN_ENDED.replace(
+    fn rejects_short_question_with_options_or_answer() {
+        let mut bad = SHORT_QUESTION.replace(
             "answer_type = \"long_text\"",
             "answer_type = \"long_text\"\noptions = [\"yes\", \"no\"]\nanswer = 0",
         );
-        // Make sure the replacement targeted the open-ended question only.
+        // Make sure the replacement targeted the short-question question only.
         assert!(bad.contains("options = [\"yes\", \"no\"]"));
         let err = parse_quiz_toml(&bad).expect_err("must reject");
         assert!(err.contains("must not have options"), "got: {err}");
@@ -1187,8 +1219,8 @@ answer = 0
     }
 
     #[test]
-    fn rejects_unsupported_open_ended_answer_type() {
-        let bad = OPEN_ENDED.replace("answer_type = \"long_text\"", "answer_type = \"essay\"");
+    fn rejects_unsupported_short_question_answer_type() {
+        let bad = SHORT_QUESTION.replace("answer_type = \"long_text\"", "answer_type = \"essay\"");
         let err = parse_quiz_toml(&bad).expect_err("must reject");
         assert!(err.contains("unsupported answer_type"), "got: {err}");
     }
