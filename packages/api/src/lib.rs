@@ -27,8 +27,10 @@ pub mod crypto;
 pub mod download;
 pub mod hooks;
 pub mod quiz;
+pub mod quiz_typst;
 #[cfg(not(target_arch = "wasm32"))]
 mod quiz_pdf;
+mod typst_engine;
 pub mod storage;
 
 pub use crypto::{provide_crypto, use_crypto, Crypto, EncryptedBlob};

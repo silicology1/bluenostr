@@ -192,6 +192,16 @@ fn NavbarItems(
             class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
             "Upload quiz"
         }
+        Link {
+            to: "/typst-quizzes",
+            class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
+            "Typst quizzes"
+        }
+        Link {
+            to: "/typst-quiz/upload",
+            class: "block py-2 px-4 text-gray-700 rounded hover:bg-gray-100 dark:text-white dark:hover:bg-gray-700",
+            "Upload Typst quiz"
+        }
 
         ListsDropdown {}
 

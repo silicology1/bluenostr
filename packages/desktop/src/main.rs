@@ -8,7 +8,8 @@ use ui::{
     CollaborationAgreements, CollaborationCommitmentForm, CommitmentsByNpub, CuratedFeedPage,
     Followers, Following, FollowingUsers, Home, Login, MyFeedsHome, MyListEditor, MyListHome, Nav,
     Post, Profile, Public, PublicBsky, PublicBskyFeed, PublicBskyFeedList, QuizHome, QuizStudyNotes, QuizUpload,
-    QuizViewer, Styles, Thread, Unlock,
+    QuizViewer, Styles, Thread, TypstQuizHome, TypstQuizStudyNotes, TypstQuizUpload, TypstQuizViewer,
+    Unlock,
 };
 
 mod download;
@@ -67,6 +68,14 @@ enum Route {
         QuizViewer { npub: String, slug: String },
         #[route("/quiz/:npub/:slug/study-notes")]
         QuizStudyNotes { npub: String, slug: String },
+        #[route("/typst-quiz/upload")]
+        TypstQuizUpload {},
+        #[route("/typst-quizzes")]
+        TypstQuizHome {},
+        #[route("/typst-quiz/:npub/:slug")]
+        TypstQuizViewer { npub: String, slug: String },
+        #[route("/typst-quiz/:npub/:slug/study-notes")]
+        TypstQuizStudyNotes { npub: String, slug: String },
 }
 
 fn main() {

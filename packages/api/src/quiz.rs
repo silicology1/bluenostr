@@ -79,6 +79,10 @@ pub struct ArticleMeta {
     pub level: String,
     pub language: String,
     pub version: u32,
+    /// Content encoding of the section/note/quiz text. Omitted or
+    /// `"markdown"` for Markdown articles; `"typst"` for Typst articles.
+    #[serde(default)]
+    pub encoding_type: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -87,7 +91,12 @@ pub struct Section {
     /// Optional short summary/bullet notes shown above the section body.
     #[serde(default)]
     pub short_notes: Option<String>,
+    /// Section body for Markdown quizzes.
+    #[serde(default)]
     pub markdown: String,
+    /// Section body for Typst quizzes (`content = '''...'''`).
+    #[serde(default)]
+    pub content: Option<String>,
     /// Optional study notes shown on a separate study-notes page (never in
     /// the quiz view). Supports Markdown and LaTeX math.
     #[serde(default)]
@@ -290,6 +299,17 @@ impl QuizArticle {
 /// On failure returns a `String` with one human-readable error per line —
 /// suitable for showing inline in the upload UI.
 pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
+    parse_quiz_toml_with_encoding(text, None)
+}
+
+/// Parses and validates a quiz TOML document. `required_encoding` selects
+/// which module is parsing: `Some("typst")` requires
+/// `[article].encoding_type = "typst"`; `None` is the Markdown module and
+/// rejects `typst` articles so they open only in the Typst module.
+pub(crate) fn parse_quiz_toml_with_encoding(
+    text: &str,
+    required_encoding: Option<&str>,
+) -> Result<QuizArticle, String> {
     if text.len() > MAX_TOML_BYTES {
         return Err(format!(
             "TOML is {} bytes; the limit is {} bytes (256 KB).",
@@ -304,6 +324,30 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
 
     let mut errors: Vec<String> = Vec::new();
     let meta = &article.article;
+
+    let declared_encoding = meta
+        .encoding_type
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    match required_encoding {
+        Some("typst") => {
+            if declared_encoding != Some("typst") {
+                errors.push(
+                    "article.encoding_type must be \"typst\" for a Typst quiz.".to_string(),
+                );
+            }
+        }
+        _ => {
+            if let Some(encoding) = declared_encoding {
+                if encoding != "markdown" {
+                    errors.push(format!(
+                        "article.encoding_type '{encoding}' is not supported by the Markdown quiz module; open it in the Typst quiz module instead."
+                    ));
+                }
+            }
+        }
+    }
 
     for (field, value) in [
         ("article.title", &meta.title),
@@ -333,11 +377,20 @@ pub fn parse_quiz_toml(text: &str) -> Result<QuizArticle, String> {
     if article.sections.is_empty() && article.quizzes.is_empty() {
         errors.push("The article needs at least one [[sections]] or [[quizzes]] entry.".into());
     }
-    for (i, section) in article.sections.iter().enumerate() {
+    let is_typst = required_encoding == Some("typst");
+    for (i, section) in article.sections.iter_mut().enumerate() {
         if section.title.trim().is_empty() {
             errors.push(format!("sections[{i}].title must not be empty."));
         }
-        if section.markdown.trim().is_empty() {
+        if is_typst {
+            let body = section.content.clone().unwrap_or_default();
+            if body.trim().is_empty() {
+                errors.push(format!("sections[{i}].content must not be empty."));
+            }
+            // Normalize the Typst body into `markdown` so the shared article
+            // rendering, study-notes, and publishing code can use one field.
+            section.markdown = body;
+        } else if section.markdown.trim().is_empty() {
             errors.push(format!("sections[{i}].markdown must not be empty."));
         }
     }
@@ -709,7 +762,7 @@ pub struct QuizSummary {
 }
 
 /// The `d` tag (slug) of an event, if present.
-fn tag_slug(event: &Event) -> Option<String> {
+pub(crate) fn tag_slug(event: &Event) -> Option<String> {
     event.tags.iter().find_map(|tag| {
         let values = tag.clone().to_vec();
         match values.first().map(String::as_str) {
@@ -721,7 +774,7 @@ fn tag_slug(event: &Event) -> Option<String> {
 
 /// Keeps only the newest event per slug — kind 30011 is parameterized
 /// replaceable, but multiple relays may return overlapping copies.
-fn dedupe_latest_by_slug(events: Vec<Event>) -> Vec<Event> {
+pub(crate) fn dedupe_latest_by_slug(events: Vec<Event>) -> Vec<Event> {
     let mut by_slug: HashMap<String, Event> = HashMap::new();
     for event in events {
         let Some(slug) = tag_slug(&event) else {

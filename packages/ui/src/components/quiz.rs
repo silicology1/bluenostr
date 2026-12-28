@@ -6,6 +6,7 @@ use dioxus::prelude::*;
 use dioxus_free_icons::{icons::hi_outline_icons::{HiChevronDown, HiChevronLeft, HiChevronUp, HiMenuAlt1}, Icon};
 
 use api::quiz::{render_markdown, shuffled_options, ArticlePart, Question, Quiz, QuizArticle};
+use api::quiz_typst::render_typst;
 use api::use_file_saver;
 
 const QUIZ_CSS: Asset = asset!("/assets/styling/quiz.css");
@@ -39,6 +40,15 @@ const RENDER_MATH_JS: &str = r#"
 })();
 "#;
 
+/// How authored text fragments (sections, notes, questions, options) are
+/// decoded before rendering: Markdown via comrak, or Typst via `typst-html`.
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub enum ContentEncoding {
+    #[default]
+    Markdown,
+    Typst,
+}
+
 /// Renders Markdown source as sanitized HTML.
 ///
 /// All HTML goes through `api::quiz::render_markdown` (comrak with
@@ -60,6 +70,32 @@ pub fn Markdown(source: String) -> Element {
     }
 }
 
+/// Renders Typst source as sanitized HTML.
+///
+/// All HTML goes through `api::quiz_typst::render_typst` (Typst 0.15.1 HTML
+/// export, then ammonia) before injection. Typst math is emitted as MathML.
+#[component]
+pub fn TypstContent(source: String) -> Element {
+    let html = render_typst(&source);
+    rsx! {
+        document::Link { rel: "stylesheet", href: QUIZ_CSS }
+        div { class: "quiz-prose", dangerous_inner_html: "{html}" }
+    }
+}
+
+/// Renders a text fragment with the selected encoding.
+#[component]
+pub fn RichText(source: String, #[props(default)] encoding: ContentEncoding) -> Element {
+    match encoding {
+        ContentEncoding::Markdown => rsx! {
+            Markdown { source }
+        },
+        ContentEncoding::Typst => rsx! {
+            TypstContent { source }
+        },
+    }
+}
+
 /// One quiz question: shuffled options, lock-on-submit, instant feedback.
 ///
 /// Single-answer questions behave like radio buttons; multi-answer
@@ -67,7 +103,12 @@ pub fn Markdown(source: String) -> Element {
 /// options and submit. Scoring is exact-match: the selected set must
 /// equal the set of correct options.
 #[component]
-fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usize>) -> Element {
+fn QuizQuestion(
+    question: Question,
+    correct: Signal<usize>,
+    answered: Signal<usize>,
+    #[props(default)] encoding: ContentEncoding,
+) -> Element {
     let introduction = question
         .introduction
         .clone()
@@ -92,7 +133,9 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
     use_effect(move || {
         let _ = selected();
         let _ = submitted();
-        document::eval(RENDER_MATH_JS);
+        if encoding == ContentEncoding::Markdown {
+            document::eval(RENDER_MATH_JS);
+        }
     });
 
     let correct_set: HashSet<usize> = options()
@@ -119,10 +162,10 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
     rsx! {
         div { class: "border-t border-gray-100 dark:border-gray-800 pt-4 mt-4 first:border-t-0 first:pt-0 first:mt-0",
             if let Some(intro) = introduction {
-                Markdown { source: intro }
+                RichText { source: intro, encoding }
             }
             p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
-                Markdown { source: question_text }
+                RichText { source: question_text, encoding }
             }
             if is_multiple && !is_submitted {
                 p { class: "text-xs text-gray-500 dark:text-gray-400 mb-2", "Select all that apply." }
@@ -150,7 +193,10 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                         // single choice, checkbox for multiple choice) inside the
                         // first <p> tag so paragraph structure is preserved and the
                         // marker appears on the same line as the option text.
-                        let option_html = render_markdown(&text);
+                        let option_html = match encoding {
+                            ContentEncoding::Markdown => render_markdown(&text),
+                            ContentEncoding::Typst => render_typst(&text),
+                        };
                         let option_html = if option_html.starts_with("<p>") {
                             let marker_span = if is_multiple {
                                 format!(
@@ -237,7 +283,7 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
                 }
                 if let Some(expl) = explanation {
                     div { class: "mt-3 text-sm text-gray-800 dark:text-gray-200 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-3",
-                        Markdown { source: expl }
+                        RichText { source: expl, encoding }
                     }
                 }
             }
@@ -251,7 +297,7 @@ fn QuizQuestion(question: Question, correct: Signal<usize>, answered: Signal<usi
 ///
 /// Short-question quizzes do not touch the shared score/progress signals.
 #[component]
-fn ShortQuestion(question: Question) -> Element {
+fn ShortQuestion(question: Question, #[props(default)] encoding: ContentEncoding) -> Element {
     let introduction = question
         .introduction
         .clone()
@@ -272,10 +318,10 @@ fn ShortQuestion(question: Question) -> Element {
     rsx! {
         div { class: "border-t border-gray-100 dark:border-gray-800 pt-4 mt-4 first:border-t-0 first:pt-0 first:mt-0",
             if let Some(intro) = introduction {
-                Markdown { source: intro }
+                RichText { source: intro, encoding }
             }
             p { class: "text-sm font-medium text-gray-900 dark:text-gray-100 mb-3",
-                Markdown { source: question_text }
+                RichText { source: question_text, encoding }
             }
             if is_short {
                 input {
@@ -311,7 +357,7 @@ fn ShortQuestion(question: Question) -> Element {
                             p { class: "text-xs font-semibold uppercase tracking-wide text-green-700 dark:text-green-300 mb-1",
                                 "Answer"
                             }
-                            Markdown { source: expected }
+                            RichText { source: expected, encoding }
                         }
                     }
                     if let Some(expl) = explanation {
@@ -319,7 +365,7 @@ fn ShortQuestion(question: Question) -> Element {
                             p { class: "text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 mb-1",
                                 "Explanation"
                             }
-                            Markdown { source: expl }
+                            RichText { source: expl, encoding }
                         }
                     }
                 }
@@ -331,7 +377,12 @@ fn ShortQuestion(question: Question) -> Element {
 /// One quiz: title + its questions, feeding shared score signals for
 /// choice-based questions. Short-question quizzes render ungraded questions.
 #[component]
-pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) -> Element {
+pub fn QuizBlock(
+    quiz: Quiz,
+    correct: Signal<usize>,
+    answered: Signal<usize>,
+    #[props(default)] encoding: ContentEncoding,
+) -> Element {
     let is_short_question = quiz.is_short_question();
     rsx! {
         div { class: "bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl p-5 mb-6",
@@ -340,7 +391,7 @@ pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) ->
             }
             if is_short_question {
                 for question in quiz.questions.clone() {
-                    ShortQuestion { key: "{question.id}", question: question.clone() }
+                    ShortQuestion { key: "{question.id}", question: question.clone(), encoding }
                 }
             } else {
                 for question in quiz.questions.clone() {
@@ -349,6 +400,7 @@ pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) ->
                         question: question.clone(),
                         correct,
                         answered,
+                        encoding,
                     }
                 }
             }
@@ -365,6 +417,7 @@ pub fn QuizBlock(quiz: Quiz, correct: Signal<usize>, answered: Signal<usize>) ->
 pub fn ArticleBody(
     article: QuizArticle,
     #[props(default)] study_notes_href: Option<String>,
+    #[props(default)] encoding: ContentEncoding,
 ) -> Element {
     let correct = use_signal(|| 0usize);
     let answered = use_signal(|| 0usize);
@@ -406,10 +459,10 @@ pub fn ArticleBody(
                         }
                         if let Some(notes) = short_notes {
                             div { class: "mb-4 rounded-lg border border-purple-200 dark:border-purple-900 bg-purple-50 dark:bg-purple-950/50 px-4 py-2",
-                                Markdown { source: notes }
+                                RichText { source: notes, encoding }
                             }
                         }
-                        Markdown { source: section.markdown.clone() }
+                        RichText { source: section.markdown.clone(), encoding }
                     }
                 });
                 section_idx += 1;
@@ -419,7 +472,7 @@ pub fn ArticleBody(
                 let quiz_id = format!("quiz-{quiz_idx}");
                 parts.push(rsx! {
                     div { key: "quiz-{quiz.id}", id: quiz_id,
-                        QuizBlock { quiz: quiz.clone(), correct, answered }
+                        QuizBlock { quiz: quiz.clone(), correct, answered, encoding }
                     }
                 });
                 quiz_idx += 1;
